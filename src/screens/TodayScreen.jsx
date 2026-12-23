@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../components/Icons.jsx";
+import { useBackHandler } from "../utils/backHandler.js";
 import {
   formatDate,
   formatDaysAgo,
@@ -25,6 +26,19 @@ export function TodayScreen({
   const [pickerMode, setPickerMode] = useState("change"); // "change" | "train"
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmSkip, setConfirmSkip] = useState(false);
+
+  useBackHandler(pickerOpen, () => {
+    setPickerOpen(false);
+    return true;
+  });
+  useBackHandler(confirmSkip, () => {
+    setConfirmSkip(false);
+    return true;
+  });
+  useBackHandler(confirmDiscard, () => {
+    setConfirmDiscard(false);
+    return true;
+  });
 
   const todayKey = getLocalDateKey();
   const scheduledWorkoutId = data.schedule[todayIndex] ?? null;

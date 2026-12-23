@@ -7,6 +7,7 @@ import { PlanScreen } from "./screens/PlanScreen.jsx";
 import { SettingsScreen } from "./screens/SettingsScreen.jsx";
 import { TodayScreen } from "./screens/TodayScreen.jsx";
 import { useFitness } from "./state/StoreContext.jsx";
+import { useBackHandler } from "./utils/backHandler.js";
 import { getLocalDateKey, getWeekdayIndex } from "./utils/date.js";
 import { formatWeight } from "./utils/number.js";
 
@@ -75,6 +76,7 @@ function App() {
     date: getLocalDateKey(),
     workoutId: undefined,
   });
+  const [headerHidden, setHeaderHidden] = useState(false);
 
   const todayKey = getLocalDateKey();
   const todayIndex = getWeekdayIndex();
@@ -87,9 +89,29 @@ function App() {
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", lightTheme ? "#f7f8fa" : "#0a0a0c");
+      meta.setAttribute("content", lightTheme ? "#f6f8fb" : "#0a0a0c");
+    }
+    if (typeof window !== "undefined" && window.FormNative?.setTheme) {
+      window.FormNative.setTheme(lightTheme);
     }
   }, [lightTheme]);
+
+  // Root-level Android back button navigation (LIFO stack handles sheets/sub-views first)
+  useBackHandler(inLiveWorkout && Boolean(data.activeSession), () => {
+    setInLiveWorkout(false);
+    setActiveTab("Today");
+    return true;
+  });
+
+  useBackHandler(settingsOpen && !inLiveWorkout, () => {
+    setSettingsOpen(false);
+    return true;
+  });
+
+  useBackHandler(!settingsOpen && !inLiveWorkout && activeTab !== "Today", () => {
+    setActiveTab("Today");
+    return true;
+  });
 
   function toggleTheme() {
     updateData((current) => ({
@@ -281,52 +303,89 @@ function App() {
   }
 
   const showLive = inLiveWorkout && data.activeSession;
+  const showTopbar = !showLive && !settingsOpen;
+
+  // Auto-hide top header on scroll down, reveal on scroll up
+  useEffect(() => {
+    if (!showTopbar) return undefined;
+
+    let lastY = window.scrollY;
+    let ticking = false;
+
+    function updateHeader() {
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - lastY;
+
+      if (currentY <= 24) {
+        setHeaderHidden(false);
+        lastY = currentY;
+      } else if (delta > 8 && currentY > 72) {
+        setHeaderHidden(true);
+        lastY = currentY;
+      } else if (delta < -6) {
+        setHeaderHidden(false);
+        lastY = currentY;
+      }
+
+      ticking = false;
+    }
+
+    function onScroll() {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateHeader);
+      }
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [showTopbar, activeTab]);
 
   return (
     <div className={lightTheme ? "app light-theme" : "app"}>
-      {!showLive && (
-        <header className="topbar">
-          <button
-            type="button"
-            className="brand"
-            onClick={() => {
-              setActiveTab("Today");
-              setSettingsOpen(false);
-              setInLiveWorkout(false);
-            }}
-            aria-label="Go to Today"
-          >
-            <span className="brand-mark">
-              <Icon name="dumbbell" size={23} />
-            </span>
-            <span>
-              FORM<span className="brand-dot">.</span>
-            </span>
-          </button>
+      {showTopbar && (
+        <header className={`topbar ${headerHidden ? "is-hidden" : ""}`}>
+          <div className="topbar-inner">
+            <button
+              type="button"
+              className="brand"
+              onClick={() => {
+                setActiveTab("Today");
+                setSettingsOpen(false);
+                setInLiveWorkout(false);
+                setHeaderHidden(false);
+              }}
+              aria-label="Go to Today"
+            >
+              <span className="brand-mark">
+                <Icon name="dumbbell" size={23} />
+              </span>
+              <span>
+                FORM<span className="brand-dot">.</span>
+              </span>
+            </button>
 
-          <div className="topbar-actions">
-            <button
-              type="button"
-              className="icon-button"
-              onClick={toggleTheme}
-              aria-label={lightTheme ? "Switch to dark theme" : "Switch to light theme"}
-            >
-              <Icon name={lightTheme ? "moon" : "sun"} size={19} />
-            </button>
-            <button
-              type="button"
-              className={`icon-button ${settingsOpen ? "is-active" : ""}`}
-              onClick={() => setSettingsOpen(!settingsOpen)}
-              aria-label="Settings"
-            >
-              <Icon name="settings" size={20} />
-            </button>
+            <div className="topbar-actions">
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => {
+                  setSettingsOpen(true);
+                  setHeaderHidden(false);
+                }}
+                aria-label="Settings"
+              >
+                <Icon name="settings" size={20} />
+              </button>
+            </div>
           </div>
         </header>
       )}
 
       <main
-        className={`main-content ${showLive ? "live-main" : ""}`}
+        className={`main-content ${showLive ? "live-main" : ""} ${
+          !showTopbar && !showLive ? "no-topbar" : ""
+        }`}
         key={showLive ? "live" : settingsOpen ? "settings" : activeTab}
       >
         {showLive ? (
@@ -382,7 +441,10 @@ function App() {
               type="button"
               key={item.label}
               className={`nav-item ${activeTab === item.label ? "active" : ""}`}
-              onClick={() => setActiveTab(item.label)}
+              onClick={() => {
+                setActiveTab(item.label);
+                setHeaderHidden(false);
+              }}
             >
               <Icon name={item.icon} size={21} />
               <span>{item.label}</span>

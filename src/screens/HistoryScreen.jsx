@@ -1,10 +1,16 @@
 import { useState } from "react";
 import { Icon } from "../components/Icons.jsx";
+import { useBackHandler } from "../utils/backHandler.js";
 import { formatDate } from "../utils/date.js";
 import { formatWeight } from "../utils/number.js";
 
 export function HistoryScreen({ sessions }) {
   const [selectedId, setSelectedId] = useState(null);
+
+  useBackHandler(Boolean(selectedId), () => {
+    setSelectedId(null);
+    return true;
+  });
 
   const sorted = [...(sessions ?? [])].sort((a, b) => {
     const dateDiff = String(b.date).localeCompare(String(a.date));

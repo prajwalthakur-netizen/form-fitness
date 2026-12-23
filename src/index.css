@@ -37,6 +37,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  overscroll-behavior-y: contain;
 }
 
 body, button {
@@ -80,14 +81,38 @@ button:disabled {
 }
 
 .topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  min-height: calc(66px + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  transform: translateY(0);
+  opacity: 1;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease,
+    background 180ms ease,
+    border-color 180ms ease;
+  will-change: transform;
+}
+
+.topbar.is-hidden {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.topbar-inner {
   height: 66px;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 22px;
-  border-bottom: 1px solid var(--border);
-  max-width: 900px;
-  margin: 0 auto;
 }
 
 .brand {
@@ -139,10 +164,14 @@ button:disabled {
 .main-content {
   width: 100%;
   max-width: 900px;
-  min-height: calc(100vh - 140px);
+  min-height: 100vh;
   margin: 0 auto;
-  padding: 30px 22px 110px;
+  padding: calc(66px + env(safe-area-inset-top, 0px) + 26px) 22px 110px;
   animation: appear 220ms ease;
+}
+
+.main-content.no-topbar {
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
 }
 
 .screen {
@@ -593,25 +622,33 @@ h3 {
 
 @media (min-width: 700px) {
   .main-content {
-    padding-top: 44px;
+    padding-top: calc(66px + env(safe-area-inset-top, 0px) + 38px);
+  }
+
+  .main-content.no-topbar {
+    padding-top: calc(28px + env(safe-area-inset-top, 0px));
   }
 
   .hero-card {
     padding: 29px;
   }
 
-  .topbar {
+  .topbar-inner {
     padding: 0 30px;
   }
 }
 
 @media (max-width: 420px) {
-  .topbar {
+  .topbar-inner {
     padding: 0 17px;
   }
 
   .main-content {
-    padding: 25px 17px 105px;
+    padding: calc(66px + env(safe-area-inset-top, 0px) + 22px) 17px 105px;
+  }
+
+  .main-content.no-topbar {
+    padding-top: calc(18px + env(safe-area-inset-top, 0px));
   }
 
   .hero-card {
@@ -972,8 +1009,8 @@ h3 {
 
 /* Live Workout */
 .main-content.live-main {
-  padding-top: 16px;
-  padding-bottom: 44px;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
 }
 
 .live-topbar {

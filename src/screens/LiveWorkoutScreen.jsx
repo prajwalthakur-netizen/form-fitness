@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Icon } from "../components/Icons.jsx";
 import { getLatestExercisePerformance } from "../data/history.js";
+import { useBackHandler } from "../utils/backHandler.js";
 import { formatDate } from "../utils/date.js";
 import { formatWeight, parseReps, parseWeight } from "../utils/number.js";
 
@@ -36,6 +37,15 @@ export function LiveWorkoutScreen({
   const [errorMsg, setErrorMsg] = useState("");
   const [poppedSetId, setPoppedSetId] = useState(null);
   const rowRefs = useRef({});
+
+  useBackHandler(noteOpen, () => {
+    setNoteOpen(false);
+    return true;
+  });
+  useBackHandler(finishOpen, () => {
+    setFinishOpen(false);
+    return true;
+  });
 
   const exercises = activeSession.exercises;
   const totalExercises = exercises.length;

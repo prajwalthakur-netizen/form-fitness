@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../components/Icons.jsx";
+import { useBackHandler } from "../utils/backHandler.js";
 import { getWeekdayIndex, getWeekdayName } from "../utils/date.js";
 
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => getWeekdayName(i));
@@ -34,6 +35,41 @@ export function PlanScreen({ data, updateData }) {
   const [confirmDeleteWorkout, setConfirmDeleteWorkout] = useState(false);
 
   const [notice, setNotice] = useState({ type: "", text: "" });
+
+  // Back button hierarchy inside Plan: sheets -> rename -> day editor -> exercises tab
+  useBackHandler(section === "exercises", () => {
+    setSection("schedule");
+    setEditingLibId(null);
+    setConfirmDeleteLibId(null);
+    setNotice({ type: "", text: "" });
+    return true;
+  });
+  useBackHandler(editingDay !== null, () => {
+    setEditingDay(null);
+    setEditingExerciseId(null);
+    setCreatingWorkout(false);
+    setConfirmDeleteWorkout(false);
+    setWorkoutSearch("");
+    setNotice({ type: "", text: "" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return true;
+  });
+  useBackHandler(Boolean(editingExerciseId), () => {
+    setEditingExerciseId(null);
+    return true;
+  });
+  useBackHandler(Boolean(editingLibId), () => {
+    setEditingLibId(null);
+    return true;
+  });
+  useBackHandler(confirmDeleteWorkout, () => {
+    setConfirmDeleteWorkout(false);
+    return true;
+  });
+  useBackHandler(Boolean(confirmDeleteLibId), () => {
+    setConfirmDeleteLibId(null);
+    return true;
+  });
 
   function showNotice(text, type = "success") {
     setNotice({ type, text });

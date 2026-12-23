@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Icon } from "../components/Icons.jsx";
 import { downloadBackup, readBackupFile } from "../data/backup.js";
 import { cleanupExpiredSessions } from "../data/history.js";
+import { useBackHandler } from "../utils/backHandler.js";
 import { formatDaysAgo } from "../utils/date.js";
 
 export function SettingsScreen({
@@ -15,6 +16,11 @@ export function SettingsScreen({
   const fileInputRef = useRef(null);
   const [pendingImport, setPendingImport] = useState(null);
   const [status, setStatus] = useState({ type: "", message: "" });
+
+  useBackHandler(Boolean(pendingImport), () => {
+    setPendingImport(null);
+    return true;
+  });
 
   function handleExport() {
     try {
