@@ -898,24 +898,27 @@ export function PlanScreen({ data, updateData }) {
                           </div>
 
                           <div className="plan-ex-controls">
-                            <div className="set-stepper">
-                              <button
-                                type="button"
-                                aria-label={`Decrease sets for ${exercise.name}`}
-                                disabled={setsCount <= 1}
-                                onClick={() => changeWorkoutExerciseSets(exerciseId, -1)}
-                              >
-                                −
-                              </button>
-                              <strong>{setsCount}</strong>
-                              <button
-                                type="button"
-                                aria-label={`Increase sets for ${exercise.name}`}
-                                disabled={setsCount >= 20}
-                                onClick={() => changeWorkoutExerciseSets(exerciseId, 1)}
-                              >
-                                +
-                              </button>
+                            <div className="plan-sets-control">
+                              <span className="plan-sets-label">Sets</span>
+                              <div className="set-stepper">
+                                <button
+                                  type="button"
+                                  aria-label={`Decrease sets for ${exercise.name}`}
+                                  disabled={setsCount <= 1}
+                                  onClick={() => changeWorkoutExerciseSets(exerciseId, -1)}
+                                >
+                                  −
+                                </button>
+                                <strong>{setsCount}</strong>
+                                <button
+                                  type="button"
+                                  aria-label={`Increase sets for ${exercise.name}`}
+                                  disabled={setsCount >= 20}
+                                  onClick={() => changeWorkoutExerciseSets(exerciseId, 1)}
+                                >
+                                  +
+                                </button>
+                              </div>
                             </div>
 
                             <div className="plan-ex-buttons">
@@ -965,34 +968,33 @@ export function PlanScreen({ data, updateData }) {
 
           {/* Searchable Exercise Picker */}
           <div className="plan-card">
-            <div className="picker-top-row">
-              <div>
-                <p className="eyebrow">ADD FROM EXERCISES</p>
-                <p className="muted card-helper no-bottom">
-                  Choose default sets, then tap any exercise to add it.
-                </p>
-              </div>
-              <div className="sets-inline-picker compact">
-                <span className="muted">Sets</span>
-                <div className="set-stepper">
-                  <button
-                    type="button"
-                    onClick={() => setPickerSets((s) => Math.max(1, s - 1))}
-                    disabled={pickerSets <= 1}
-                    aria-label="Decrease default sets"
-                  >
-                    −
-                  </button>
-                  <strong>{pickerSets}</strong>
-                  <button
-                    type="button"
-                    onClick={() => setPickerSets((s) => Math.min(20, s + 1))}
-                    disabled={pickerSets >= 20}
-                    aria-label="Increase default sets"
-                  >
-                    +
-                  </button>
-                </div>
+            <div className="picker-header-block">
+              <p className="eyebrow">ADD FROM EXERCISES</p>
+              <p className="muted card-helper no-bottom">
+                Choose default sets, then tap any exercise to add it.
+              </p>
+            </div>
+
+            <div className="picker-sets-bar">
+              <span className="picker-sets-label">Default sets</span>
+              <div className="set-stepper">
+                <button
+                  type="button"
+                  onClick={() => setPickerSets((s) => Math.max(1, s - 1))}
+                  disabled={pickerSets <= 1}
+                  aria-label="Decrease default sets"
+                >
+                  −
+                </button>
+                <strong>{pickerSets}</strong>
+                <button
+                  type="button"
+                  onClick={() => setPickerSets((s) => Math.min(20, s + 1))}
+                  disabled={pickerSets >= 20}
+                  aria-label="Increase default sets"
+                >
+                  +
+                </button>
               </div>
             </div>
 

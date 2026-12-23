@@ -1674,32 +1674,50 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.plan-sets-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-sets-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .plan-ex-buttons {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-left: auto;
 }
 
 .plan-ex-buttons button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
   color: var(--text);
 }
 
+.plan-ex-card .set-stepper {
+  gap: 8px;
+}
+
 .plan-ex-card .set-stepper button {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   background: var(--surface);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -1912,17 +1930,46 @@ h3 {
   width: 100%;
 }
 
-.picker-top-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+.picker-header-block {
+  margin-bottom: 12px;
 }
 
-.sets-inline-picker.compact .set-stepper button {
-  width: 34px;
-  height: 34px;
+.picker-sets-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.picker-sets-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.picker-sets-bar .set-stepper {
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.picker-sets-bar .set-stepper button {
+  width: 36px;
+  height: 36px;
+  background: var(--surface);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.picker-sets-bar .set-stepper strong {
+  min-width: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .picker-ex-row {

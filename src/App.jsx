@@ -303,7 +303,7 @@ function App() {
   }
 
   const showLive = inLiveWorkout && data.activeSession;
-  const showTopbar = !showLive && !settingsOpen;
+  const showTopbar = !showLive && !settingsOpen && activeTab === "Today";
 
   // Auto-hide top header on scroll down, reveal on scroll up
   useEffect(() => {
