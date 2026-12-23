@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FORM Fitness</string>
+    <string name="title_activity_main">FORM Fitness</string>
+    <string name="package_name">com.prajwal.formfitness</string>
+    <string name="custom_url_scheme">com.prajwal.formfitness</string>
+</resources>

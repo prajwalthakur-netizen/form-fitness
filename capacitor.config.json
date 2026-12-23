@@ -1,0 +1,8 @@
+{
+  "appId": "com.prajwal.formfitness",
+  "appName": "FORM Fitness",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
