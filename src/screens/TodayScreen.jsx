@@ -20,6 +20,7 @@ export function TodayScreen({
   onDiscardActive,
   onSkipToday,
   onUndoSkipToday,
+  onLoadStarter,
   onGoToHistory,
   onGoToPlan,
 }) {
@@ -146,6 +147,37 @@ export function TodayScreen({
         </section>
       )}
 
+      <section className="hero-card-wrap">
+        {allWorkouts.length === 0 && onLoadStarter && (
+          <section className="resume-banner starter-banner" aria-label="Starter split">
+            <div className="resume-banner-copy">
+              <span className="eyebrow">FIRST TIME SETUP</span>
+              <strong>Start empty or load a starter split</strong>
+              <p className="muted">
+                Load an editable Push / Pull / Legs weekly split in one tap, or build your own in Plan.
+              </p>
+            </div>
+            <div className="resume-banner-actions">
+              <button
+                type="button"
+                className="primary-button big-tap"
+                onClick={onLoadStarter}
+              >
+                <Icon name="plus" size={17} />
+                Load Push / Pull / Legs
+              </button>
+              <button
+                type="button"
+                className="secondary-button big-tap"
+                onClick={onGoToPlan}
+              >
+                Build manually
+              </button>
+            </div>
+          </section>
+        )}
+      </section>
+
       <section
         className={`hero-card ${todaySkippedSession ? "is-skipped-card" : ""} ${
           todayCompletedSession ? "is-completed-card" : ""
@@ -226,14 +258,24 @@ export function TodayScreen({
               </button>
             )}
             {todayCompletedSession && (
-              <button
-                type="button"
-                className="inline-action-button"
-                onClick={onGoToHistory}
-              >
-                <Icon name="history" size={14} />
-                View in History
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="inline-action-button"
+                  onClick={onGoToHistory}
+                >
+                  <Icon name="history" size={14} />
+                  View in History
+                </button>
+                <button
+                  type="button"
+                  className="inline-action-button"
+                  onClick={() => onStartWorkout(todayWorkout.id)}
+                >
+                  <Icon name="plus" size={14} />
+                  Do again
+                </button>
+              </>
             )}
           </div>
 

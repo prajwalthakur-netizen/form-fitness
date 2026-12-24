@@ -1,11 +1,17 @@
 import { useState } from "react";
 import { Icon } from "../components/Icons.jsx";
 import { useBackHandler } from "../utils/backHandler.js";
-import { formatDate } from "../utils/date.js";
+import { formatDate, formatDuration } from "../utils/date.js";
 import { formatWeight } from "../utils/number.js";
 
-export function HistoryScreen({ sessions, onEditSession }) {
+export function HistoryScreen({ sessions, onEditSession, onDeleteSession }) {
   const [selectedId, setSelectedId] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  useBackHandler(Boolean(confirmDeleteId), () => {
+    setConfirmDeleteId(null);
+    return true;
+  });
 
   useBackHandler(Boolean(selectedId), () => {
     setSelectedId(null);
@@ -25,6 +31,9 @@ export function HistoryScreen({ sessions, onEditSession }) {
   if (selectedSession) {
     const isSkipped = selectedSession.status === "skipped";
     const logs = Object.values(selectedSession.exerciseLogs ?? {});
+    const duration = isSkipped
+      ? ""
+      : formatDuration(selectedSession.startedAt, selectedSession.finishedAt);
 
     return (
       <section className="screen">
@@ -55,7 +64,8 @@ export function HistoryScreen({ sessions, onEditSession }) {
           <>
             <div className="history-detail-meta">
               <p className="muted">
-                {logs.length} {logs.length === 1 ? "exercise" : "exercises"} logged · Read-only record
+                {logs.length} {logs.length === 1 ? "exercise" : "exercises"} logged
+                {duration ? ` · ${duration}` : ""}
               </p>
               {onEditSession && (
                 <button
@@ -101,6 +111,61 @@ export function HistoryScreen({ sessions, onEditSession }) {
             </div>
           </>
         )}
+
+        {onDeleteSession && (
+          <button
+            type="button"
+            className="secondary-button full-button danger-text"
+            onClick={() => setConfirmDeleteId(selectedSession.id)}
+          >
+            <Icon name="trash" size={16} /> Delete this session
+          </button>
+        )}
+
+        {confirmDeleteId && (
+          <div
+            className="sheet-backdrop"
+            role="presentation"
+            onClick={() => setConfirmDeleteId(null)}
+          >
+            <div
+              className="bottom-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="del-session-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sheet-handle" />
+              <h2 id="del-session-title">Delete this session?</h2>
+              <p className="muted">
+                This will remove &ldquo;{selectedSession.workoutName}&rdquo; from{" "}
+                {formatDate(selectedSession.date)} in your History. Your permanent last
+                performance records are kept safe.
+              </p>
+              <div className="sheet-actions">
+                <button
+                  type="button"
+                  className="secondary-button big-tap"
+                  onClick={() => setConfirmDeleteId(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="primary-button danger-button big-tap"
+                  onClick={() => {
+                    const idToDelete = confirmDeleteId;
+                    setConfirmDeleteId(null);
+                    setSelectedId(null);
+                    onDeleteSession(idToDelete);
+                  }}
+                >
+                  Delete session
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
     );
   }
@@ -131,6 +196,9 @@ export function HistoryScreen({ sessions, onEditSession }) {
             const isSkipped = session.status === "skipped";
             const logs = Object.values(session.exerciseLogs ?? {});
             const totalSets = logs.reduce((sum, l) => sum + (l.sets?.length ?? 0), 0);
+            const duration = isSkipped
+              ? ""
+              : formatDuration(session.startedAt, session.finishedAt);
 
             return (
               <button
@@ -148,7 +216,9 @@ export function HistoryScreen({ sessions, onEditSession }) {
                     {formatDate(session.date)} ·{" "}
                     {isSkipped
                       ? "Skipped"
-                      : `${logs.length} ${logs.length === 1 ? "exercise" : "exercises"} · ${totalSets} ${totalSets === 1 ? "set" : "sets"}`}
+                      : `${logs.length} ${logs.length === 1 ? "exercise" : "exercises"} · ${totalSets} ${totalSets === 1 ? "set" : "sets"}${
+                          duration ? ` · ${duration}` : ""
+                        }`}
                   </span>
                 </div>
                 <span className="exercise-arrow">

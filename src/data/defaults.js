@@ -1,32 +1,44 @@
-
 export const STORAGE_KEY = "form-fitness-data";
 export const DATA_VERSION = 1;
 
-const defaultExercises = [
-  { id: "ex-bench-press", name: "Bench Press", plannedSets: 3 },
-  { id: "ex-incline-db-press", name: "Incline Dumbbell Press", plannedSets: 3 },
-  { id: "ex-shoulder-press", name: "Shoulder Press", plannedSets: 3 },
-  { id: "ex-lateral-raises", name: "Lateral Raises", plannedSets: 3 },
-  { id: "ex-triceps-pushdown", name: "Triceps Pushdown", plannedSets: 3 },
+const starterExercises = [
+  { id: "ex-bench-press", name: "Bench Press" },
+  { id: "ex-incline-db-press", name: "Incline Dumbbell Press" },
+  { id: "ex-shoulder-press", name: "Shoulder Press" },
+  { id: "ex-lateral-raises", name: "Lateral Raises" },
+  { id: "ex-triceps-pushdown", name: "Triceps Pushdown" },
 
-  { id: "ex-lat-pulldown", name: "Lat Pulldown", plannedSets: 3 },
-  { id: "ex-seated-cable-row", name: "Seated Cable Row", plannedSets: 3 },
-  { id: "ex-face-pulls", name: "Face Pulls", plannedSets: 3 },
-  { id: "ex-dumbbell-curls", name: "Dumbbell Curls", plannedSets: 3 },
+  { id: "ex-lat-pulldown", name: "Lat Pulldown" },
+  { id: "ex-seated-cable-row", name: "Seated Cable Row" },
+  { id: "ex-face-pulls", name: "Face Pulls" },
+  { id: "ex-dumbbell-curls", name: "Dumbbell Curls" },
 
-  { id: "ex-squats", name: "Squats", plannedSets: 3 },
-  { id: "ex-romanian-deadlift", name: "Romanian Deadlift", plannedSets: 3 },
-  { id: "ex-leg-press", name: "Leg Press", plannedSets: 3 },
-  { id: "ex-leg-curls", name: "Leg Curls", plannedSets: 3 },
-  { id: "ex-calf-raises", name: "Calf Raises", plannedSets: 3 },
+  { id: "ex-squats", name: "Squats" },
+  { id: "ex-romanian-deadlift", name: "Romanian Deadlift" },
+  { id: "ex-leg-press", name: "Leg Press" },
+  { id: "ex-leg-curls", name: "Leg Curls" },
+  { id: "ex-calf-raises", name: "Calf Raises" },
 ];
 
-export function createDefaultData() {
+export function createEmptyData() {
+  return {
+    version: DATA_VERSION,
+    exercises: {},
+    workouts: {},
+    schedule: [null, null, null, null, null, null, null],
+    sessions: [],
+    lastPerformance: {},
+    activeSession: null,
+    settings: {
+      theme: "dark",
+      lastBackupAt: null,
+    },
+  };
+}
+
+export function createStarterSplitData() {
   const exercises = Object.fromEntries(
-    defaultExercises.map((exercise) => [
-      exercise.id,
-      { ...exercise },
-    ])
+    starterExercises.map((exercise) => [exercise.id, { ...exercise }])
   );
 
   const workouts = {
@@ -40,6 +52,13 @@ export function createDefaultData() {
         "ex-lateral-raises",
         "ex-triceps-pushdown",
       ],
+      exerciseSets: {
+        "ex-bench-press": 3,
+        "ex-incline-db-press": 3,
+        "ex-shoulder-press": 3,
+        "ex-lateral-raises": 3,
+        "ex-triceps-pushdown": 3,
+      },
     },
     "workout-pull": {
       id: "workout-pull",
@@ -50,6 +69,12 @@ export function createDefaultData() {
         "ex-face-pulls",
         "ex-dumbbell-curls",
       ],
+      exerciseSets: {
+        "ex-lat-pulldown": 3,
+        "ex-seated-cable-row": 3,
+        "ex-face-pulls": 3,
+        "ex-dumbbell-curls": 3,
+      },
     },
     "workout-legs": {
       id: "workout-legs",
@@ -61,31 +86,17 @@ export function createDefaultData() {
         "ex-leg-curls",
         "ex-calf-raises",
       ],
-    },
-    "workout-upper": {
-      id: "workout-upper",
-      name: "Upper Body",
-      exerciseIds: [
-        "ex-bench-press",
-        "ex-lat-pulldown",
-        "ex-shoulder-press",
-        "ex-seated-cable-row",
-      ],
-    },
-    "workout-lower": {
-      id: "workout-lower",
-      name: "Lower Body",
-      exerciseIds: [
-        "ex-squats",
-        "ex-romanian-deadlift",
-        "ex-leg-press",
-        "ex-calf-raises",
-      ],
+      exerciseSets: {
+        "ex-squats": 3,
+        "ex-romanian-deadlift": 3,
+        "ex-leg-press": 3,
+        "ex-leg-curls": 3,
+        "ex-calf-raises": 3,
+      },
     },
   };
 
   return {
-    version: DATA_VERSION,
     exercises,
     workouts,
     schedule: [
@@ -93,16 +104,13 @@ export function createDefaultData() {
       "workout-pull",
       "workout-legs",
       null,
-      "workout-upper",
-      "workout-lower",
+      "workout-push",
+      "workout-pull",
       null,
     ],
-    sessions: [],
-    lastPerformance: {},
-    activeSession: null,
-    settings: {
-      theme: "dark",
-      lastBackupAt: null,
-    },
   };
+}
+
+export function createDefaultData() {
+  return createEmptyData();
 }

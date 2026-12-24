@@ -40,6 +40,7 @@ export function LiveWorkoutScreen({
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
+  const [confirmRemoveSet, setConfirmRemoveSet] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [poppedSetId, setPoppedSetId] = useState(null);
   const rowRefs = useRef({});
@@ -50,6 +51,10 @@ export function LiveWorkoutScreen({
   });
   useBackHandler(finishOpen, () => {
     setFinishOpen(false);
+    return true;
+  });
+  useBackHandler(confirmRemoveSet, () => {
+    setConfirmRemoveSet(false);
     return true;
   });
 
@@ -556,7 +561,7 @@ export function LiveWorkoutScreen({
           type="button"
           className="secondary-button tool-btn"
           disabled={!hasPendingRemovable}
-          onClick={handleRemovePendingSet}
+          onClick={() => setConfirmRemoveSet(true)}
         >
           <Icon name="minus" size={17} />
           Remove set
@@ -638,6 +643,48 @@ export function LiveWorkoutScreen({
             >
               Done
             </button>
+          </div>
+        </div>
+      )}
+
+      {confirmRemoveSet && (
+        <div
+          className="sheet-backdrop"
+          role="presentation"
+          onClick={() => setConfirmRemoveSet(false)}
+        >
+          <div
+            className="bottom-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-set-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sheet-handle" />
+            <h2 id="remove-set-title">Remove last pending set?</h2>
+            <p className="muted">
+              Are you sure you want to remove the last unsaved set from{" "}
+              <strong>{currentExercise.exerciseName}</strong>?
+            </p>
+            <div className="sheet-actions">
+              <button
+                type="button"
+                className="secondary-button big-tap"
+                onClick={() => setConfirmRemoveSet(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary-button danger-button big-tap"
+                onClick={() => {
+                  setConfirmRemoveSet(false);
+                  handleRemovePendingSet();
+                }}
+              >
+                Remove set
+              </button>
+            </div>
           </div>
         </div>
       )}

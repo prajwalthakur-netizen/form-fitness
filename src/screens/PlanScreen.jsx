@@ -13,13 +13,21 @@ function createId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function findMatchingHistoryId(lastPerformance, name) {
+  const target = name.trim().toLowerCase();
+  const match = Object.values(lastPerformance ?? {}).find(
+    (rec) => rec?.exerciseId && rec?.name?.trim().toLowerCase() === target
+  );
+  return match?.exerciseId ?? null;
+}
+
 function scrollInputIntoView(element) {
   window.setTimeout(() => {
     element?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, 260);
 }
 
-export function PlanScreen({ data, updateData }) {
+export function PlanScreen({ data, updateData, onLoadStarter }) {
   const todayIndex = getWeekdayIndex();
   const [section, setSection] = useState("schedule"); // "schedule" | "exercises"
   const [editingDay, setEditingDay] = useState(null); // null = weekly overview, 0..6 = day editor
@@ -39,6 +47,7 @@ export function PlanScreen({ data, updateData }) {
   const [newWorkoutName, setNewWorkoutName] = useState("");
   const [creatingWorkout, setCreatingWorkout] = useState(false);
   const [confirmDeleteWorkout, setConfirmDeleteWorkout] = useState(false);
+  const [confirmRemoveExId, setConfirmRemoveExId] = useState(null);
 
   const [notice, setNotice] = useState({ type: "", text: "" });
 
@@ -74,6 +83,10 @@ export function PlanScreen({ data, updateData }) {
   });
   useBackHandler(Boolean(confirmDeleteLibId), () => {
     setConfirmDeleteLibId(null);
+    return true;
+  });
+  useBackHandler(Boolean(confirmRemoveExId), () => {
+    setConfirmRemoveExId(null);
     return true;
   });
 
@@ -136,16 +149,25 @@ export function PlanScreen({ data, updateData }) {
       return;
     }
 
-    const id = createId("ex");
+    const reusedId = findMatchingHistoryId(data.lastPerformance, name);
+    const id = reusedId || createId("ex");
     updateData((current) => ({
       ...current,
       exercises: {
         ...current.exercises,
-        [id]: { id, name },
+        [id]: {
+          id,
+          name,
+          unit: current.lastPerformance?.[id]?.unit ?? "kg",
+        },
       },
     }));
     setNewLibExerciseName("");
-    showNotice(`Added "${name}" to your exercises.`);
+    showNotice(
+      reusedId
+        ? `Restored "${name}" with its previous workout records.`
+        : `Added "${name}" to your exercises.`
+    );
   }
 
   function saveRenameLibraryExercise(exerciseId) {
@@ -423,6 +445,26 @@ export function PlanScreen({ data, updateData }) {
           Tap any day below to assign a workout, set it to Rest, or choose exercises and sets.
         </p>
 
+        {Object.keys(data.workouts).length === 0 && onLoadStarter && (
+          <div className="resume-banner starter-banner">
+            <div className="resume-banner-copy">
+              <span className="eyebrow">QUICK START</span>
+              <strong>Need a starting point?</strong>
+              <p className="muted">
+                Load an editable Push / Pull / Legs split in one tap, or create your own workouts below.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="primary-button big-tap"
+              onClick={onLoadStarter}
+            >
+              <Icon name="plus" size={17} />
+              Load Push / Pull / Legs
+            </button>
+          </div>
+        )}
+
         <div className="plan-list">
           {WEEKDAYS.map((day, index) => {
             const workoutId = data.schedule[index];
@@ -595,7 +637,8 @@ export function PlanScreen({ data, updateData }) {
     const name = workoutSearch.trim();
     if (!selectedWorkoutId || !name) return;
 
-    const id = createId("ex");
+    const reusedId = findMatchingHistoryId(data.lastPerformance, name);
+    const id = reusedId || createId("ex");
     updateData((current) => {
       const workout = current.workouts[selectedWorkoutId];
       if (!workout) return current;
@@ -604,7 +647,11 @@ export function PlanScreen({ data, updateData }) {
         ...current,
         exercises: {
           ...current.exercises,
-          [id]: { id, name },
+          [id]: {
+            id,
+            name,
+            unit: current.lastPerformance?.[id]?.unit ?? "kg",
+          },
         },
         workouts: {
           ...current.workouts,
@@ -621,7 +668,11 @@ export function PlanScreen({ data, updateData }) {
     });
 
     setWorkoutSearch("");
-    showNotice(`Created & added "${name}" (${pickerSets} ${pickerSets === 1 ? "set" : "sets"}).`);
+    showNotice(
+      reusedId
+        ? `Restored & added "${name}" (${pickerSets} ${pickerSets === 1 ? "set" : "sets"}) with previous records.`
+        : `Created & added "${name}" (${pickerSets} ${pickerSets === 1 ? "set" : "sets"}).`
+    );
   }
 
   function startRenameExercise(exercise) {
@@ -958,7 +1009,7 @@ export function PlanScreen({ data, updateData }) {
                                 type="button"
                                 className="remove-exercise-button"
                                 aria-label={`Remove ${exercise.name}`}
-                                onClick={() => removeExercise(exerciseId)}
+                                onClick={() => setConfirmRemoveExId(exerciseId)}
                               >
                                 <Icon name="trash" size={16} />
                               </button>
@@ -1083,6 +1134,50 @@ export function PlanScreen({ data, updateData }) {
             {selectedWorkout.name || "workout"}&rdquo;
           </button>
         </>
+      )}
+
+      {confirmRemoveExId && (
+        <div
+          className="sheet-backdrop"
+          role="presentation"
+          onClick={() => setConfirmRemoveExId(null)}
+        >
+          <div
+            className="bottom-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rem-ex-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sheet-handle" />
+            <h2 id="rem-ex-title">Remove exercise from workout?</h2>
+            <p className="muted">
+              Are you sure you want to remove{" "}
+              <strong>{data.exercises[confirmRemoveExId]?.name || "this exercise"}</strong>{" "}
+              from {selectedWorkout?.name || "this workout"}? Past records stay saved.
+            </p>
+            <div className="sheet-actions">
+              <button
+                type="button"
+                className="secondary-button big-tap"
+                onClick={() => setConfirmRemoveExId(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary-button danger-button big-tap"
+                onClick={() => {
+                  const id = confirmRemoveExId;
+                  setConfirmRemoveExId(null);
+                  removeExercise(id);
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {confirmDeleteWorkout && (

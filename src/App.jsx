@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./components/Icons.jsx";
+import { createStarterSplitData } from "./data/defaults.js";
 import { getLatestExercisePerformance, cleanupExpiredSessions } from "./data/history.js";
 import { HistoryScreen } from "./screens/HistoryScreen.jsx";
 import { LiveWorkoutScreen } from "./screens/LiveWorkoutScreen.jsx";
@@ -452,6 +453,25 @@ function App() {
     }));
   }
 
+  function handleDeleteSession(sessionId) {
+    updateData((current) => ({
+      ...current,
+      sessions: (current.sessions ?? []).filter((s) => s.id !== sessionId),
+    }));
+  }
+
+  function handleLoadStarterSplit() {
+    updateData((current) => {
+      const starter = createStarterSplitData();
+      return {
+        ...current,
+        exercises: { ...current.exercises, ...starter.exercises },
+        workouts: { ...current.workouts, ...starter.workouts },
+        schedule: starter.schedule,
+      };
+    });
+  }
+
   function handleMarkBackedUp() {
     updateData((current) => ({
       ...current,
@@ -583,6 +603,7 @@ function App() {
             onDiscardActive={handleDiscardActive}
             onSkipToday={handleSkipTodayWorkout}
             onUndoSkipToday={handleUndoSkipToday}
+            onLoadStarter={handleLoadStarterSplit}
             onGoToHistory={() => setActiveTab("History")}
             onGoToPlan={() => setActiveTab("Plan")}
           />
@@ -590,9 +611,14 @@ function App() {
           <HistoryScreen
             sessions={data.sessions}
             onEditSession={handleEditFinishedSession}
+            onDeleteSession={handleDeleteSession}
           />
         ) : (
-          <PlanScreen data={data} updateData={updateData} />
+          <PlanScreen
+            data={data}
+            updateData={updateData}
+            onLoadStarter={handleLoadStarterSplit}
+          />
         )}
       </main>
 

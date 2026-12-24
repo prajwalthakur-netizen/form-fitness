@@ -2227,3 +2227,11 @@ body.keyboard-open .bottom-nav {
   min-height: 40px;
   padding: 0 14px;
 }
+
+.starter-banner .resume-banner-actions {
+  flex-wrap: wrap;
+}
+
+.starter-banner .resume-banner-actions > button {
+  flex: 1 1 150px;
+}

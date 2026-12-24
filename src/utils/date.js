@@ -79,3 +79,20 @@ export function formatLongDate(date = new Date()) {
     month: "long",
   });
 }
+
+export function formatDuration(startedAt, finishedAt) {
+  if (!startedAt || !finishedAt) return "";
+  const start = new Date(startedAt).getTime();
+  const end = new Date(finishedAt).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
+    return "";
+  }
+
+  const totalMinutes = Math.round((end - start) / 60000);
+  if (totalMinutes < 1) return "< 1 min";
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+}
