@@ -27,12 +27,21 @@ public class MainActivity extends BridgeActivity {
         applySystemBarColors(false);
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView, (view, windowInsets) -> {
-            Insets insets = windowInsets.getInsets(
+            Insets sysInsets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout()
-                    | WindowInsetsCompat.Type.ime()
             );
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+            Insets imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            boolean imeVisible = windowInsets.isVisible(WindowInsetsCompat.Type.ime());
+
+            int bottomPadding = Math.max(sysInsets.bottom, imeInsets.bottom);
+            view.setPadding(sysInsets.left, sysInsets.top, sysInsets.right, bottomPadding);
+
+            if (bridge != null && bridge.getWebView() != null) {
+                final String js = "document.body.classList.toggle('keyboard-open', " + imeVisible + ");";
+                bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript(js, null));
+            }
+
             return WindowInsetsCompat.CONSUMED;
         });
 

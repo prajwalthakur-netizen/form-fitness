@@ -19,6 +19,12 @@ function sanitizeWeightInput(raw) {
   return cleaned;
 }
 
+function scrollIntoViewDelayed(element) {
+  window.setTimeout(() => {
+    element?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 260);
+}
+
 function sanitizeRepsInput(raw) {
   return String(raw).replace(/\D/g, "");
 }
@@ -250,6 +256,7 @@ export function LiveWorkoutScreen({
     currentExercise.sets.length > 1 &&
     currentExercise.sets.some((s) => !s.saved);
 
+  const isEditingFinished = Boolean(activeSession.editingSessionId);
   const hasNote = currentExercise.note.trim().length > 0;
   const savedCountForExercise = currentExercise.sets.filter((s) => s.saved).length;
 
@@ -262,9 +269,13 @@ export function LiveWorkoutScreen({
           onClick={onExitToToday}
         >
           <Icon name="back" size={18} />
-          Today
+          {isEditingFinished ? "Cancel" : "Today"}
         </button>
-        <span className="live-workout-tag">{activeSession.workoutName}</span>
+        <span className="live-workout-tag">
+          {isEditingFinished
+            ? `Editing · ${activeSession.workoutName}`
+            : activeSession.workoutName}
+        </span>
         <button
           type="button"
           className={`icon-button note-trigger ${hasNote ? "has-note" : ""}`}
@@ -469,7 +480,10 @@ export function LiveWorkoutScreen({
                       autoComplete="off"
                       placeholder="0"
                       value={setItem.weight}
-                      onFocus={(e) => e.target.select()}
+                      onFocus={(e) => {
+                        e.target.select();
+                        scrollIntoViewDelayed(e.currentTarget.closest(".set-card"));
+                      }}
                       onChange={(e) =>
                         handleSetChange(setItem.id, "weight", e.target.value)
                       }
@@ -488,7 +502,10 @@ export function LiveWorkoutScreen({
                       autoComplete="off"
                       placeholder="0"
                       value={setItem.reps}
-                      onFocus={(e) => e.target.select()}
+                      onFocus={(e) => {
+                        e.target.select();
+                        scrollIntoViewDelayed(e.currentTarget.closest(".set-card"));
+                      }}
                       onChange={(e) =>
                         handleSetChange(setItem.id, "reps", e.target.value)
                       }
@@ -559,7 +576,7 @@ export function LiveWorkoutScreen({
         className="primary-button full-button finish-btn"
         onClick={() => setFinishOpen(true)}
       >
-        Finish workout
+        {isEditingFinished ? "Save changes" : "Finish workout"}
         <Icon name="check" size={19} />
       </button>
 
@@ -640,11 +657,21 @@ export function LiveWorkoutScreen({
           >
             <div className="sheet-handle" />
             <h2 id="finish-title">
-              {totalSavedSets === 0 ? "No sets saved yet" : "Finish workout?"}
+              {totalSavedSets === 0
+                ? "No sets saved yet"
+                : isEditingFinished
+                ? "Save workout changes?"
+                : "Finish workout?"}
             </h2>
             <p className="muted">
               {totalSavedSets === 0
-                ? "Only saved sets are recorded. Discard this empty session or keep logging."
+                ? isEditingFinished
+                  ? "Keep at least one saved set, or cancel editing to keep your original record."
+                  : "Only saved sets are recorded. Discard this empty session or keep logging."
+                : isEditingFinished
+                ? `Updates your existing record with ${totalSavedSets} ${
+                    totalSavedSets === 1 ? "set" : "sets"
+                  } without creating a duplicate.`
                 : `You saved ${totalSavedSets} ${
                     totalSavedSets === 1 ? "set" : "sets"
                   }. Unsaved pre-filled sets will not be recorded.`}
@@ -667,7 +694,7 @@ export function LiveWorkoutScreen({
                     onDiscardSession();
                   }}
                 >
-                  Discard session
+                  {isEditingFinished ? "Cancel edit" : "Discard session"}
                 </button>
               ) : (
                 <button
@@ -678,7 +705,7 @@ export function LiveWorkoutScreen({
                     onFinishSession();
                   }}
                 >
-                  Save &amp; finish
+                  {isEditingFinished ? "Save changes" : "Save & finish"}
                 </button>
               )}
             </div>

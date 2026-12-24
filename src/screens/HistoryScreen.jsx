@@ -4,7 +4,7 @@ import { useBackHandler } from "../utils/backHandler.js";
 import { formatDate } from "../utils/date.js";
 import { formatWeight } from "../utils/number.js";
 
-export function HistoryScreen({ sessions }) {
+export function HistoryScreen({ sessions, onEditSession }) {
   const [selectedId, setSelectedId] = useState(null);
 
   useBackHandler(Boolean(selectedId), () => {
@@ -53,9 +53,21 @@ export function HistoryScreen({ sessions }) {
           </div>
         ) : (
           <>
-            <p className="muted">
-              {logs.length} {logs.length === 1 ? "exercise" : "exercises"} logged · Read-only record
-            </p>
+            <div className="history-detail-meta">
+              <p className="muted">
+                {logs.length} {logs.length === 1 ? "exercise" : "exercises"} logged · Read-only record
+              </p>
+              {onEditSession && (
+                <button
+                  type="button"
+                  className="secondary-button history-edit-btn"
+                  onClick={() => onEditSession(selectedSession)}
+                >
+                  <Icon name="edit" size={15} />
+                  Edit workout
+                </button>
+              )}
+            </div>
 
             <div className="history-detail-list">
               {logs.map((log) => (

@@ -67,20 +67,136 @@ function buildActiveSession(data, workoutId) {
   };
 }
 
+function buildActiveSessionFromFinished(data, session) {
+  const workout = data.workouts[session.workoutId];
+  const logMap = session.exerciseLogs ?? {};
+
+  // Keep original exercise order from workout, plus any logged exercises removed from plan
+  const orderedIds = [
+    ...(workout?.exerciseIds ?? []),
+    ...Object.keys(logMap).filter(
+      (id) => !(workout?.exerciseIds ?? []).includes(id)
+    ),
+  ];
+
+  const exercises = orderedIds
+    .map((id) => {
+      const log = logMap[id];
+      const ex = data.exercises[id];
+      if (!log && !ex) return null;
+
+      const plannedCount = Math.max(
+        1,
+        workout?.exerciseSets?.[id] ?? ex?.plannedSets ?? 3
+      );
+      const savedSets = log?.sets ?? [];
+      const totalSets = Math.max(plannedCount, savedSets.length);
+
+      const sets = Array.from({ length: totalSets }, (_, idx) => {
+        const s = savedSets[idx];
+        return {
+          id: `set-${id}-${idx + 1}`,
+          weight: s ? formatWeight(s.weight) : "",
+          reps: s ? String(s.reps) : "",
+          saved: Boolean(s),
+          skipped: false,
+          savedWeight: s ? s.weight : null,
+          savedReps: s ? s.reps : null,
+          editing: false,
+        };
+      });
+
+      return {
+        exerciseId: id,
+        exerciseName: log?.name ?? ex?.name ?? "Exercise",
+        unit: log?.unit ?? ex?.unit ?? "kg",
+        skipped: false,
+        note: log?.note ?? "",
+        sets,
+      };
+    })
+    .filter(Boolean);
+
+  return {
+    id: session.id,
+    editingSessionId: session.id,
+    date: session.date,
+    startedAt: session.startedAt ?? new Date().toISOString(),
+    workoutId: session.workoutId,
+    workoutName: session.workoutName || workout?.name || "Workout",
+    currentExerciseIndex: 0,
+    exercises,
+  };
+}
+
+function getDateFromKey(dateKey) {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
 function App() {
   const { data, updateData, replaceData } = useFitness();
   const [activeTab, setActiveTab] = useState("Today");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inLiveWorkout, setInLiveWorkout] = useState(false);
+  const [todayKey, setTodayKey] = useState(() => getLocalDateKey());
   const [overrideState, setOverrideState] = useState({
     date: getLocalDateKey(),
     workoutId: undefined,
   });
   const [headerHidden, setHeaderHidden] = useState(false);
 
-  const todayKey = getLocalDateKey();
-  const todayIndex = getWeekdayIndex();
+  const todayIndex = getWeekdayIndex(getDateFromKey(todayKey));
   const lightTheme = data.settings.theme === "light";
+
+  // Automatically roll over at local midnight and when app returns to foreground
+  useEffect(() => {
+    let midnightTimer;
+
+    function syncCurrentDate() {
+      const nowKey = getLocalDateKey();
+      setTodayKey((prev) => {
+        if (prev !== nowKey) {
+          updateData((current) => cleanupExpiredSessions(current));
+          return nowKey;
+        }
+        return prev;
+      });
+    }
+
+    function scheduleNextMidnight() {
+      const now = new Date();
+      const nextMidnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0,
+        0,
+        1
+      );
+      const ms = Math.max(1000, nextMidnight.getTime() - now.getTime());
+      midnightTimer = window.setTimeout(() => {
+        syncCurrentDate();
+        scheduleNextMidnight();
+      }, ms);
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        syncCurrentDate();
+      }
+    }
+
+    scheduleNextMidnight();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", syncCurrentDate);
+
+    return () => {
+      window.clearTimeout(midnightTimer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", syncCurrentDate);
+    };
+  }, [updateData]);
 
   // Reset today's override automatically if the date rolls over
   const overrideWorkoutId =
@@ -144,6 +260,19 @@ function App() {
 
   function handleResumeWorkout() {
     if (!data.activeSession) return;
+    setSettingsOpen(false);
+    setInLiveWorkout(true);
+  }
+
+  function handleEditFinishedSession(session) {
+    if (!session || session.status === "skipped") return;
+    const draft = buildActiveSessionFromFinished(data, session);
+    if (!draft || draft.exercises.length === 0) return;
+
+    updateData((current) => ({
+      ...current,
+      activeSession: draft,
+    }));
     setSettingsOpen(false);
     setInLiveWorkout(true);
   }
@@ -218,7 +347,12 @@ function App() {
         };
 
         exerciseLogs[ex.exerciseId] = record;
-        nextLastPerformance[ex.exerciseId] = record;
+
+        // Only update permanent lastPerformance if this session is at least as recent
+        const existingPerf = nextLastPerformance[ex.exerciseId];
+        if (!existingPerf || record.date >= (existingPerf.date ?? "")) {
+          nextLastPerformance[ex.exerciseId] = record;
+        }
       }
 
       const hasLoggedAny = Object.keys(exerciseLogs).length > 0;
@@ -227,6 +361,32 @@ function App() {
           ...current,
           activeSession: null,
         };
+      }
+
+      const isEditingExisting = Boolean(draft.editingSessionId);
+
+      if (isEditingExisting) {
+        const updatedSession = {
+          id: draft.editingSessionId,
+          date: draft.date,
+          startedAt: draft.startedAt,
+          finishedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          workoutId: draft.workoutId,
+          workoutName: draft.workoutName,
+          exerciseLogs,
+        };
+
+        const nextSessions = (current.sessions ?? []).map((s) =>
+          s.id === draft.editingSessionId ? updatedSession : s
+        );
+
+        return cleanupExpiredSessions({
+          ...current,
+          sessions: nextSessions,
+          lastPerformance: nextLastPerformance,
+          activeSession: null,
+        });
       }
 
       const completedSession = {
@@ -248,7 +408,7 @@ function App() {
     });
 
     setInLiveWorkout(false);
-    setActiveTab("History");
+    setActiveTab("Today");
   }
 
   function handleSkipTodayWorkout(workout) {
@@ -413,18 +573,24 @@ function App() {
         ) : activeTab === "Today" ? (
           <TodayScreen
             data={data}
+            todayKey={todayKey}
             todayIndex={todayIndex}
             overrideWorkoutId={overrideWorkoutId}
             onSelectOverride={handleSelectOverride}
             onStartWorkout={handleStartWorkout}
             onResumeWorkout={handleResumeWorkout}
+            onEditSession={handleEditFinishedSession}
             onDiscardActive={handleDiscardActive}
             onSkipToday={handleSkipTodayWorkout}
             onUndoSkipToday={handleUndoSkipToday}
+            onGoToHistory={() => setActiveTab("History")}
             onGoToPlan={() => setActiveTab("Plan")}
           />
         ) : activeTab === "History" ? (
-          <HistoryScreen sessions={data.sessions} />
+          <HistoryScreen
+            sessions={data.sessions}
+            onEditSession={handleEditFinishedSession}
+          />
         ) : (
           <PlanScreen data={data} updateData={updateData} />
         )}

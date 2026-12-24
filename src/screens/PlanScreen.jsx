@@ -13,6 +13,12 @@ function createId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function scrollInputIntoView(element) {
+  window.setTimeout(() => {
+    element?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 260);
+}
+
 export function PlanScreen({ data, updateData }) {
   const todayIndex = getWeekdayIndex();
   const [section, setSection] = useState("schedule"); // "schedule" | "exercises"
@@ -276,6 +282,7 @@ export function PlanScreen({ data, updateData }) {
             <input
               type="search"
               value={librarySearch}
+              onFocus={(e) => scrollInputIntoView(e.currentTarget.closest(".search-box"))}
               onChange={(e) => setLibrarySearch(e.target.value)}
               placeholder="Search exercises..."
               aria-label="Search saved exercises"
@@ -1003,6 +1010,7 @@ export function PlanScreen({ data, updateData }) {
               <input
                 type="search"
                 value={workoutSearch}
+                onFocus={(e) => scrollInputIntoView(e.currentTarget.closest(".search-box"))}
                 onChange={(e) => setWorkoutSearch(e.target.value)}
                 placeholder="Search exercises..."
                 aria-label="Search exercises to add"

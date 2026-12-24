@@ -5,20 +5,22 @@ import {
   formatDate,
   formatDaysAgo,
   formatLongDate,
-  getLocalDateKey,
   getWeekdayName,
 } from "../utils/date.js";
 
 export function TodayScreen({
   data,
+  todayKey,
   todayIndex,
   overrideWorkoutId,
   onSelectOverride,
   onStartWorkout,
   onResumeWorkout,
+  onEditSession,
   onDiscardActive,
   onSkipToday,
   onUndoSkipToday,
+  onGoToHistory,
   onGoToPlan,
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -40,7 +42,6 @@ export function TodayScreen({
     return true;
   });
 
-  const todayKey = getLocalDateKey();
   const scheduledWorkoutId = data.schedule[todayIndex] ?? null;
   const effectiveWorkoutId =
     overrideWorkoutId !== undefined ? overrideWorkoutId : scheduledWorkoutId;
@@ -56,14 +57,23 @@ export function TodayScreen({
   const activeSession = data.activeSession;
   const isStaleActive =
     activeSession && activeSession.date && activeSession.date < todayKey;
-  const todaySkippedSession = todayWorkout
+  const todayCompletedSession = todayWorkout
     ? (data.sessions ?? []).find(
         (s) =>
           s.date === todayKey &&
-          s.status === "skipped" &&
+          s.status !== "skipped" &&
           s.workoutId === todayWorkout.id
       )
     : null;
+  const todaySkippedSession =
+    !todayCompletedSession && todayWorkout
+      ? (data.sessions ?? []).find(
+          (s) =>
+            s.date === todayKey &&
+            s.status === "skipped" &&
+            s.workoutId === todayWorkout.id
+        )
+      : null;
   const savedInActive = activeSession
     ? activeSession.exercises.reduce(
         (sum, ex) => sum + ex.sets.filter((s) => s.saved).length,
@@ -136,11 +146,25 @@ export function TodayScreen({
         </section>
       )}
 
-      <section className={`hero-card ${todaySkippedSession ? "is-skipped-card" : ""}`}>
+      <section
+        className={`hero-card ${todaySkippedSession ? "is-skipped-card" : ""} ${
+          todayCompletedSession ? "is-completed-card" : ""
+        }`}
+      >
         <div className="hero-top">
           <span className="status-pill">
-            <span className={`status-dot ${todaySkippedSession ? "skipped-dot" : ""}`} />
-            {todaySkippedSession
+            <span
+              className={`status-dot ${
+                todaySkippedSession
+                  ? "skipped-dot"
+                  : todayCompletedSession
+                  ? "completed-dot"
+                  : ""
+              }`}
+            />
+            {todayCompletedSession
+              ? "COMPLETED"
+              : todaySkippedSession
               ? "WORKOUT SKIPPED"
               : activeSession && !isStaleActive
               ? "IN PROGRESS"
@@ -148,20 +172,28 @@ export function TodayScreen({
               ? "RECOVERY DAY"
               : "TODAY'S WORKOUT"}
           </span>
-          <Icon name="dumbbell" size={24} />
+          <Icon name={todayCompletedSession ? "check" : "dumbbell"} size={24} />
         </div>
 
         <div className="hero-title">
           <p className="eyebrow">
-            {todaySkippedSession
+            {todayCompletedSession
+              ? todayWorkout?.name?.toUpperCase() || "WORKOUT DONE"
+              : todaySkippedSession
               ? "RECORDED IN HISTORY"
               : overrideWorkoutId !== undefined && overrideWorkoutId !== scheduledWorkoutId
               ? "OVERRIDDEN FOR TODAY"
               : "YOUR PLAN"}
           </p>
-          <h2>{todayWorkout?.name ?? "Rest Day"}</h2>
+          <h2>
+            {todayCompletedSession
+              ? "Today's workout is finished."
+              : todayWorkout?.name ?? "Rest Day"}
+          </h2>
           <p className="muted">
-            {todaySkippedSession
+            {todayCompletedSession
+              ? "Nice work! Your next scheduled workout unlocks automatically after midnight."
+              : todaySkippedSession
               ? "Marked as skipped for today. Your previous weights are kept safe."
               : activeSession && !isStaleActive
               ? `${savedInActive} saved ${savedInActive === 1 ? "set" : "sets"} · Progress auto-saved.`
@@ -183,7 +215,7 @@ export function TodayScreen({
               <Icon name="swap" size={15} />
               Change today&apos;s workout
             </button>
-            {!isRestDay && !todaySkippedSession && (
+            {!isRestDay && !todaySkippedSession && !todayCompletedSession && (
               <button
                 type="button"
                 className="inline-action-button skip-today-btn"
@@ -193,9 +225,28 @@ export function TodayScreen({
                 Skip today&apos;s workout
               </button>
             )}
+            {todayCompletedSession && (
+              <button
+                type="button"
+                className="inline-action-button"
+                onClick={onGoToHistory}
+              >
+                <Icon name="history" size={14} />
+                View in History
+              </button>
+            )}
           </div>
 
-          {todaySkippedSession ? (
+          {todayCompletedSession ? (
+            <button
+              type="button"
+              className="secondary-button big-tap"
+              onClick={() => onEditSession(todayCompletedSession)}
+            >
+              <Icon name="edit" size={16} />
+              Edit workout
+            </button>
+          ) : todaySkippedSession ? (
             <button
               type="button"
               className="secondary-button big-tap"
