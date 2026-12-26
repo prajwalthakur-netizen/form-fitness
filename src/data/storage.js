@@ -1,4 +1,5 @@
 
+import { migrateCategoriesData } from "./categories";
 import { STORAGE_KEY, createDefaultData } from "./defaults";
 import { cleanupExpiredSessions } from "./history";
 
@@ -84,7 +85,8 @@ export async function requestPersistentStorage() {
 
 export function initializeData() {
   const data = loadData();
-  const cleanedData = cleanupExpiredSessions(data);
+  const migratedData = migrateCategoriesData(data);
+  const cleanedData = cleanupExpiredSessions(migratedData);
 
   if (cleanedData !== data) {
     saveData(cleanedData);

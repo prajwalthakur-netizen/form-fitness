@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../components/Icons.jsx";
+import { ModalSheet } from "../components/ModalSheet.jsx";
 import { useBackHandler } from "../utils/backHandler.js";
 import { formatDate, formatDuration } from "../utils/date.js";
 import { formatWeight } from "../utils/number.js";
@@ -7,11 +8,6 @@ import { formatWeight } from "../utils/number.js";
 export function HistoryScreen({ sessions, onEditSession, onDeleteSession }) {
   const [selectedId, setSelectedId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
-
-  useBackHandler(Boolean(confirmDeleteId), () => {
-    setConfirmDeleteId(null);
-    return true;
-  });
 
   useBackHandler(Boolean(selectedId), () => {
     setSelectedId(null);
@@ -156,50 +152,39 @@ export function HistoryScreen({ sessions, onEditSession, onDeleteSession }) {
           </button>
         )}
 
-        {confirmDeleteId && (
-          <div
-            className="sheet-backdrop"
-            role="presentation"
-            onClick={() => setConfirmDeleteId(null)}
-          >
-            <div
-              className="bottom-sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="del-session-title"
-              onClick={(e) => e.stopPropagation()}
+        <ModalSheet
+          open={Boolean(confirmDeleteId)}
+          onClose={() => setConfirmDeleteId(null)}
+          labelledBy="del-session-title"
+        >
+          <h2 id="del-session-title">Delete this session?</h2>
+          <p className="muted">
+            This will remove &ldquo;{selectedSession.workoutName}&rdquo; from{" "}
+            {formatDate(selectedSession.date)} in your History. Your permanent last
+            performance records are kept safe.
+          </p>
+          <div className="sheet-actions">
+            <button
+              type="button"
+              className="secondary-button big-tap"
+              onClick={() => setConfirmDeleteId(null)}
             >
-              <div className="sheet-handle" />
-              <h2 id="del-session-title">Delete this session?</h2>
-              <p className="muted">
-                This will remove &ldquo;{selectedSession.workoutName}&rdquo; from{" "}
-                {formatDate(selectedSession.date)} in your History. Your permanent last
-                performance records are kept safe.
-              </p>
-              <div className="sheet-actions">
-                <button
-                  type="button"
-                  className="secondary-button big-tap"
-                  onClick={() => setConfirmDeleteId(null)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="primary-button danger-button big-tap"
-                  onClick={() => {
-                    const idToDelete = confirmDeleteId;
-                    setConfirmDeleteId(null);
-                    setSelectedId(null);
-                    onDeleteSession(idToDelete);
-                  }}
-                >
-                  Delete session
-                </button>
-              </div>
-            </div>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary-button danger-button big-tap"
+              onClick={() => {
+                const idToDelete = confirmDeleteId;
+                setConfirmDeleteId(null);
+                setSelectedId(null);
+                onDeleteSession(idToDelete);
+              }}
+            >
+              Delete session
+            </button>
           </div>
-        )}
+        </ModalSheet>
       </section>
     );
   }

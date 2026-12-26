@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../components/Icons.jsx";
-import { useBackHandler } from "../utils/backHandler.js";
+import { ModalSheet } from "../components/ModalSheet.jsx";
 import {
   formatDate,
   formatDaysAgo,
@@ -29,19 +29,6 @@ export function TodayScreen({
   const [pickerMode, setPickerMode] = useState("change"); // "change" | "train"
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmSkip, setConfirmSkip] = useState(false);
-
-  useBackHandler(pickerOpen, () => {
-    setPickerOpen(false);
-    return true;
-  });
-  useBackHandler(confirmSkip, () => {
-    setConfirmSkip(false);
-    return true;
-  });
-  useBackHandler(confirmDiscard, () => {
-    setConfirmDiscard(false);
-    return true;
-  });
 
   const scheduledWorkoutId = data.schedule[todayIndex] ?? null;
   const effectiveWorkoutId =
@@ -414,178 +401,145 @@ export function TodayScreen({
         <strong>{backupLabel}</strong>
       </div>
 
-      {pickerOpen && (
-        <div
-          className="sheet-backdrop"
-          role="presentation"
-          onClick={() => setPickerOpen(false)}
-        >
-          <div
-            className="bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="picker-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sheet-handle" />
-            <div className="sheet-header">
-              <div>
-                <p className="eyebrow">
-                  {pickerMode === "train" ? "TRAIN ANYWAY" : "TODAY ONLY"}
-                </p>
-                <h2 id="picker-title">
-                  {pickerMode === "train"
-                    ? "Pick a workout to start"
-                    : "Change today's workout"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="icon-button"
-                onClick={() => setPickerOpen(false)}
-                aria-label="Close picker"
-              >
-                <Icon name="close" size={18} />
-              </button>
-            </div>
-            <p className="muted sheet-subtitle">
+      <ModalSheet
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        labelledBy="picker-title"
+      >
+        <div className="sheet-header">
+          <div>
+            <p className="eyebrow">
+              {pickerMode === "train" ? "TRAIN ANYWAY" : "TODAY ONLY"}
+            </p>
+            <h2 id="picker-title">
               {pickerMode === "train"
-                ? "Your weekly split stays unchanged."
-                : "Overrides today only. Your weekly split stays the same."}
-            </p>
+                ? "Pick a workout to start"
+                : "Change today's workout"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setPickerOpen(false)}
+            aria-label="Close picker"
+          >
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+        <p className="muted sheet-subtitle">
+          {pickerMode === "train"
+            ? "Your weekly split stays unchanged."
+            : "Overrides today only. Your weekly split stays the same."}
+        </p>
 
-            <div className="picker-list">
-              {pickerMode === "change" && (
-                <button
-                  type="button"
-                  className={`picker-option ${effectiveWorkoutId === null ? "selected" : ""}`}
-                  onClick={() => handlePickWorkout(null)}
-                >
-                  <span>
-                    <strong>Rest Day</strong>
-                    <span className="muted">Take today off</span>
+        <div className="picker-list">
+          {pickerMode === "change" && (
+            <button
+              type="button"
+              className={`picker-option ${effectiveWorkoutId === null ? "selected" : ""}`}
+              onClick={() => handlePickWorkout(null)}
+            >
+              <span>
+                <strong>Rest Day</strong>
+                <span className="muted">Take today off</span>
+              </span>
+              {effectiveWorkoutId === null && <Icon name="check" size={18} />}
+            </button>
+          )}
+
+          {allWorkouts.map((workout) => {
+            const count = workout.exerciseIds.filter(
+              (id) => data.exercises[id]
+            ).length;
+            const isCurrent =
+              pickerMode === "change" && effectiveWorkoutId === workout.id;
+
+            return (
+              <button
+                key={workout.id}
+                type="button"
+                className={`picker-option ${isCurrent ? "selected" : ""}`}
+                onClick={() => handlePickWorkout(workout.id)}
+              >
+                <span>
+                  <strong>{workout.name || "Untitled workout"}</strong>
+                  <span className="muted">
+                    {count} {count === 1 ? "exercise" : "exercises"}
                   </span>
-                  {effectiveWorkoutId === null && <Icon name="check" size={18} />}
-                </button>
-              )}
-
-              {allWorkouts.map((workout) => {
-                const count = workout.exerciseIds.filter(
-                  (id) => data.exercises[id]
-                ).length;
-                const isCurrent =
-                  pickerMode === "change" && effectiveWorkoutId === workout.id;
-
-                return (
-                  <button
-                    key={workout.id}
-                    type="button"
-                    className={`picker-option ${isCurrent ? "selected" : ""}`}
-                    onClick={() => handlePickWorkout(workout.id)}
-                  >
-                    <span>
-                      <strong>{workout.name || "Untitled workout"}</strong>
-                      <span className="muted">
-                        {count} {count === 1 ? "exercise" : "exercises"}
-                      </span>
-                    </span>
-                    {isCurrent ? (
-                      <Icon name="check" size={18} />
-                    ) : (
-                      <Icon name="arrow" size={17} />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                </span>
+                {isCurrent ? (
+                  <Icon name="check" size={18} />
+                ) : (
+                  <Icon name="arrow" size={17} />
+                )}
+              </button>
+            );
+          })}
         </div>
-      )}
+      </ModalSheet>
 
-      {confirmSkip && todayWorkout && (
-        <div
-          className="sheet-backdrop"
-          role="presentation"
-          onClick={() => setConfirmSkip(false)}
-        >
-          <div
-            className="bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="skip-title"
-            onClick={(e) => e.stopPropagation()}
+      <ModalSheet
+        open={confirmSkip && Boolean(todayWorkout)}
+        onClose={() => setConfirmSkip(false)}
+        labelledBy="skip-title"
+      >
+        <h2 id="skip-title">Skip today&apos;s workout?</h2>
+        <p className="muted">
+          &ldquo;{todayWorkout?.name}&rdquo; will be recorded as{" "}
+          <strong>Skipped</strong> in your History. Your previous weights and reps
+          won&apos;t be changed.
+        </p>
+        <div className="sheet-actions">
+          <button
+            type="button"
+            className="secondary-button big-tap"
+            onClick={() => setConfirmSkip(false)}
           >
-            <div className="sheet-handle" />
-            <h2 id="skip-title">Skip today&apos;s workout?</h2>
-            <p className="muted">
-              &ldquo;{todayWorkout.name}&rdquo; will be recorded as{" "}
-              <strong>Skipped</strong> in your History. Your previous weights and reps
-              won&apos;t be changed.
-            </p>
-            <div className="sheet-actions">
-              <button
-                type="button"
-                className="secondary-button big-tap"
-                onClick={() => setConfirmSkip(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="primary-button big-tap"
-                onClick={() => {
-                  setConfirmSkip(false);
-                  onSkipToday(todayWorkout);
-                }}
-              >
-                Skip workout
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {confirmDiscard && (
-        <div
-          className="sheet-backdrop"
-          role="presentation"
-          onClick={() => setConfirmDiscard(false)}
-        >
-          <div
-            className="bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="discard-title"
-            onClick={(e) => e.stopPropagation()}
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="primary-button big-tap"
+            onClick={() => {
+              setConfirmSkip(false);
+              onSkipToday(todayWorkout);
+            }}
           >
-            <div className="sheet-handle" />
-            <h2 id="discard-title">Discard unfinished workout?</h2>
-            <p className="muted">
-              This will delete your draft from {formatDate(activeSession?.date)}.
-              Completed workouts in History are unaffected.
-            </p>
-            <div className="sheet-actions">
-              <button
-                type="button"
-                className="secondary-button big-tap"
-                onClick={() => setConfirmDiscard(false)}
-              >
-                Keep draft
-              </button>
-              <button
-                type="button"
-                className="primary-button danger-button big-tap"
-                onClick={() => {
-                  setConfirmDiscard(false);
-                  onDiscardActive();
-                }}
-              >
-                Discard workout
-              </button>
-            </div>
-          </div>
+            Skip workout
+          </button>
         </div>
-      )}
+      </ModalSheet>
+
+      <ModalSheet
+        open={confirmDiscard}
+        onClose={() => setConfirmDiscard(false)}
+        labelledBy="discard-title"
+      >
+        <h2 id="discard-title">Discard unfinished workout?</h2>
+        <p className="muted">
+          This will delete your draft from {formatDate(activeSession?.date)}.
+          Completed workouts in History are unaffected.
+        </p>
+        <div className="sheet-actions">
+          <button
+            type="button"
+            className="secondary-button big-tap"
+            onClick={() => setConfirmDiscard(false)}
+          >
+            Keep draft
+          </button>
+          <button
+            type="button"
+            className="primary-button danger-button big-tap"
+            onClick={() => {
+              setConfirmDiscard(false);
+              onDiscardActive();
+            }}
+          >
+            Discard workout
+          </button>
+        </div>
+      </ModalSheet>
     </section>
   );
 }

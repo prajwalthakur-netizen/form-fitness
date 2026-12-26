@@ -1,28 +1,31 @@
+import { createDefaultCategories } from "./categories";
+
 export const STORAGE_KEY = "form-fitness-data";
 export const DATA_VERSION = 1;
 
 const starterExercises = [
-  { id: "ex-bench-press", name: "Bench Press" },
-  { id: "ex-incline-db-press", name: "Incline Dumbbell Press" },
-  { id: "ex-shoulder-press", name: "Shoulder Press" },
-  { id: "ex-lateral-raises", name: "Lateral Raises" },
-  { id: "ex-triceps-pushdown", name: "Triceps Pushdown" },
+  { id: "ex-bench-press", name: "Bench Press", categoryIds: ["cat-chest", "cat-triceps"] },
+  { id: "ex-incline-db-press", name: "Incline Dumbbell Press", categoryIds: ["cat-chest", "cat-shoulders", "cat-triceps"] },
+  { id: "ex-shoulder-press", name: "Shoulder Press", categoryIds: ["cat-shoulders", "cat-triceps"] },
+  { id: "ex-lateral-raises", name: "Lateral Raises", categoryIds: ["cat-shoulders"] },
+  { id: "ex-triceps-pushdown", name: "Triceps Pushdown", categoryIds: ["cat-triceps"] },
 
-  { id: "ex-lat-pulldown", name: "Lat Pulldown" },
-  { id: "ex-seated-cable-row", name: "Seated Cable Row" },
-  { id: "ex-face-pulls", name: "Face Pulls" },
-  { id: "ex-dumbbell-curls", name: "Dumbbell Curls" },
+  { id: "ex-lat-pulldown", name: "Lat Pulldown", categoryIds: ["cat-back", "cat-biceps"] },
+  { id: "ex-seated-cable-row", name: "Seated Cable Row", categoryIds: ["cat-back", "cat-biceps"] },
+  { id: "ex-face-pulls", name: "Face Pulls", categoryIds: ["cat-shoulders", "cat-back"] },
+  { id: "ex-dumbbell-curls", name: "Dumbbell Curls", categoryIds: ["cat-biceps"] },
 
-  { id: "ex-squats", name: "Squats" },
-  { id: "ex-romanian-deadlift", name: "Romanian Deadlift" },
-  { id: "ex-leg-press", name: "Leg Press" },
-  { id: "ex-leg-curls", name: "Leg Curls" },
-  { id: "ex-calf-raises", name: "Calf Raises" },
+  { id: "ex-squats", name: "Squats", categoryIds: ["cat-legs", "cat-glutes"] },
+  { id: "ex-romanian-deadlift", name: "Romanian Deadlift", categoryIds: ["cat-legs", "cat-glutes", "cat-back"] },
+  { id: "ex-leg-press", name: "Leg Press", categoryIds: ["cat-legs", "cat-glutes"] },
+  { id: "ex-leg-curls", name: "Leg Curls", categoryIds: ["cat-legs"] },
+  { id: "ex-calf-raises", name: "Calf Raises", categoryIds: ["cat-legs"] },
 ];
 
 export function createEmptyData() {
   return {
     version: DATA_VERSION,
+    categories: createDefaultCategories(),
     exercises: {},
     workouts: {},
     schedule: [null, null, null, null, null, null, null],
@@ -97,6 +100,7 @@ export function createStarterSplitData() {
   };
 
   return {
+    categories: createDefaultCategories(),
     exercises,
     workouts,
     schedule: [

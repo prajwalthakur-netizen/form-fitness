@@ -1,5 +1,12 @@
 import { useState } from "react";
+import { ExerciseSearchModal } from "../components/ExerciseSearchModal.jsx";
 import { Icon } from "../components/Icons.jsx";
+import { ModalSheet } from "../components/ModalSheet.jsx";
+import { useToast } from "../components/ToastContext.jsx";
+import {
+  createDefaultCategories,
+  inferCategoriesForExercise,
+} from "../data/categories.js";
 import { useBackHandler } from "../utils/backHandler.js";
 import { getWeekdayIndex, getWeekdayName } from "../utils/date.js";
 
@@ -21,25 +28,24 @@ function findMatchingHistoryId(lastPerformance, name) {
   return match?.exerciseId ?? null;
 }
 
-function scrollInputIntoView(element) {
-  if (!element) return;
-  const run = () => {
-    element.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  window.setTimeout(run, 120);
-  window.setTimeout(run, 340);
-}
-
 export function PlanScreen({ data, updateData, onLoadStarter }) {
   const todayIndex = getWeekdayIndex();
   const [section, setSection] = useState("schedule"); // "schedule" | "exercises"
   const [editingDay, setEditingDay] = useState(null); // null = weekly overview, 0..6 = day editor
 
-  // Library state
+  // Library & Category state
   const [librarySearch, setLibrarySearch] = useState("");
   const [newLibExerciseName, setNewLibExerciseName] = useState("");
+  const [newLibCategoryIds, setNewLibCategoryIds] = useState([]);
+  const [expandedCategoryId, setExpandedCategoryId] = useState("cat-chest");
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [renamingCategoryId, setRenamingCategoryId] = useState(null);
+  const [renamingCategoryName, setRenamingCategoryName] = useState("");
+  const [confirmDeleteCategoryId, setConfirmDeleteCategoryId] = useState(null);
   const [editingLibId, setEditingLibId] = useState(null);
   const [editingLibName, setEditingLibName] = useState("");
+  const [editingLibCategoryIds, setEditingLibCategoryIds] = useState([]);
   const [confirmDeleteLibId, setConfirmDeleteLibId] = useState(null);
 
   // Workout editor state
@@ -51,15 +57,15 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
   const [creatingWorkout, setCreatingWorkout] = useState(false);
   const [confirmDeleteWorkout, setConfirmDeleteWorkout] = useState(false);
   const [confirmRemoveExId, setConfirmRemoveExId] = useState(null);
+  const [searchModalMode, setSearchModalMode] = useState(null); // null | "library" | "picker"
 
-  const [notice, setNotice] = useState({ type: "", text: "" });
+  const { showToast } = useToast();
 
-  // Back button hierarchy inside Plan: sheets -> rename -> day editor -> exercises tab
+  // Back button hierarchy inside Plan: rename -> day editor -> exercises tab
   useBackHandler(section === "exercises", () => {
     setSection("schedule");
     setEditingLibId(null);
     setConfirmDeleteLibId(null);
-    setNotice({ type: "", text: "" });
     return true;
   });
   useBackHandler(editingDay !== null, () => {
@@ -68,7 +74,6 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     setCreatingWorkout(false);
     setConfirmDeleteWorkout(false);
     setWorkoutSearch("");
-    setNotice({ type: "", text: "" });
     window.scrollTo({ top: 0, behavior: "smooth" });
     return true;
   });
@@ -80,21 +85,13 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     setEditingLibId(null);
     return true;
   });
-  useBackHandler(confirmDeleteWorkout, () => {
-    setConfirmDeleteWorkout(false);
-    return true;
-  });
-  useBackHandler(Boolean(confirmDeleteLibId), () => {
-    setConfirmDeleteLibId(null);
-    return true;
-  });
-  useBackHandler(Boolean(confirmRemoveExId), () => {
-    setConfirmRemoveExId(null);
+  useBackHandler(creatingCategory, () => {
+    setCreatingCategory(false);
     return true;
   });
 
   function showNotice(text, type = "success") {
-    setNotice({ type, text });
+    showToast(text, type);
   }
 
   function openDayEditor(dayIndex) {
@@ -106,7 +103,6 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     setConfirmDeleteWorkout(false);
     setWorkoutSearch("");
     setPickerSets(3);
-    setNotice({ type: "", text: "" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -116,7 +112,6 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     setCreatingWorkout(false);
     setConfirmDeleteWorkout(false);
     setWorkoutSearch("");
-    setNotice({ type: "", text: "" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -125,16 +120,129 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     setEditingDay(null);
     setEditingLibId(null);
     setConfirmDeleteLibId(null);
-    setNotice({ type: "", text: "" });
   }
 
-  // ---- Exercise Library handlers ----
+  // ---- Categories & Exercise Library handlers ----
+  const categories =
+    Array.isArray(data.categories) && data.categories.length > 0
+      ? data.categories
+      : createDefaultCategories();
+  const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
+
   const allExercises = Object.values(data.exercises).sort((a, b) =>
     a.name.localeCompare(b.name)
   );
-  const filteredLibrary = allExercises.filter((ex) =>
-    ex.name.toLowerCase().includes(librarySearch.trim().toLowerCase())
-  );
+
+  function toggleCategoryId(list, id) {
+    return list.includes(id)
+      ? list.filter((item) => item !== id)
+      : [...list, id];
+  }
+
+  function handleCreateCategory(event) {
+    event.preventDefault();
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) {
+      showNotice("Enter a category name first.", "error");
+      return;
+    }
+
+    const exists = categories.find(
+      (cat) => cat.name.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (exists) {
+      showNotice(`"${exists.name}" category already exists.`, "error");
+      return;
+    }
+
+    const id = createId("cat");
+    updateData((current) => ({
+      ...current,
+      categories: [
+        ...(Array.isArray(current.categories) && current.categories.length > 0
+          ? current.categories
+          : createDefaultCategories()),
+        { id, name: trimmed, isCustom: true },
+      ],
+    }));
+    setNewCategoryName("");
+    setCreatingCategory(false);
+    setExpandedCategoryId(id);
+    showNotice(`Created category "${trimmed}".`);
+  }
+
+  function handleSaveRenameCategory(categoryId) {
+    const trimmed = renamingCategoryName.trim();
+    if (!trimmed) {
+      showNotice("Category name cannot be empty.", "error");
+      return;
+    }
+
+    const exists = categories.find(
+      (cat) =>
+        cat.id !== categoryId &&
+        cat.name.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (exists) {
+      showNotice(`"${exists.name}" category already exists.`, "error");
+      return;
+    }
+
+    updateData((current) => ({
+      ...current,
+      categories: (current.categories ?? createDefaultCategories()).map((cat) =>
+        cat.id === categoryId ? { ...cat, name: trimmed } : cat
+      ),
+    }));
+    setRenamingCategoryId(null);
+    setRenamingCategoryName("");
+    showNotice(`Renamed category to "${trimmed}".`);
+  }
+
+  function handleDeleteCategory(categoryId) {
+    // Guard against deleting the very last category so at least 1 remains
+    if (categories.length <= 1) {
+      showNotice("Keep at least one category.", "error");
+      setConfirmDeleteCategoryId(null);
+      return;
+    }
+
+    const target = categories.find((c) => c.id === categoryId);
+    updateData((current) => {
+      const nextCategories = (
+        current.categories ?? createDefaultCategories()
+      ).filter((cat) => cat.id !== categoryId);
+
+      // Keep all exercises safe — only remove the deleted category ID
+      const nextExercises = Object.fromEntries(
+        Object.entries(current.exercises ?? {}).map(([exId, ex]) => [
+          exId,
+          {
+            ...ex,
+            categoryIds: (ex.categoryIds ?? []).filter(
+              (cid) => cid !== categoryId
+            ),
+          },
+        ])
+      );
+
+      return {
+        ...current,
+        categories: nextCategories,
+        exercises: nextExercises,
+      };
+    });
+
+    if (expandedCategoryId === categoryId) {
+      setExpandedCategoryId(null);
+    }
+    setNewLibCategoryIds((prev) => prev.filter((id) => id !== categoryId));
+    setEditingLibCategoryIds((prev) => prev.filter((id) => id !== categoryId));
+    setConfirmDeleteCategoryId(null);
+    showNotice(
+      `Removed category "${target?.name || "Category"}". Its exercises were kept.`
+    );
+  }
 
   function handleAddToLibrary(event) {
     event.preventDefault();
@@ -152,6 +260,13 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
       return;
     }
 
+    const assignedCategories =
+      newLibCategoryIds.length > 0
+        ? newLibCategoryIds
+        : inferCategoriesForExercise(name).filter((cid) =>
+            categoryMap.has(cid)
+          );
+
     const reusedId = findMatchingHistoryId(data.lastPerformance, name);
     const id = reusedId || createId("ex");
     updateData((current) => ({
@@ -161,11 +276,15 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
         [id]: {
           id,
           name,
+          categoryIds: assignedCategories,
           unit: current.lastPerformance?.[id]?.unit ?? "kg",
         },
       },
     }));
     setNewLibExerciseName("");
+    if (assignedCategories.length > 0) {
+      setExpandedCategoryId(assignedCategories[0]);
+    }
     showNotice(
       reusedId
         ? `Restored "${name}" with its previous workout records.`
@@ -173,7 +292,15 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     );
   }
 
-  function saveRenameLibraryExercise(exerciseId) {
+  function openEditLibraryExercise(exercise) {
+    setEditingLibId(exercise.id);
+    setEditingLibName(exercise.name);
+    setEditingLibCategoryIds(
+      Array.isArray(exercise.categoryIds) ? exercise.categoryIds : []
+    );
+  }
+
+  function saveEditLibraryExercise(exerciseId) {
     const trimmed = editingLibName.trim();
     if (!trimmed) {
       showNotice("Exercise name cannot be empty.", "error");
@@ -197,12 +324,14 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
         [exerciseId]: {
           ...current.exercises[exerciseId],
           name: trimmed,
+          categoryIds: editingLibCategoryIds,
         },
       },
     }));
     setEditingLibId(null);
     setEditingLibName("");
-    showNotice(`Renamed to "${trimmed}". History stays linked.`);
+    setEditingLibCategoryIds([]);
+    showNotice(`Updated "${trimmed}". History stays linked.`);
   }
 
   function handleDeleteLibraryExercise(exerciseId) {
@@ -250,11 +379,25 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     </div>
   );
 
-  // ---- SECTION: Exercise Library ----
+  // ---- SECTION: Exercise Library (Category-First) ----
   if (section === "exercises") {
     const pendingDelete = confirmDeleteLibId
       ? data.exercises[confirmDeleteLibId]
       : null;
+    const pendingDeleteCat = confirmDeleteCategoryId
+      ? categories.find((c) => c.id === confirmDeleteCategoryId)
+      : null;
+
+    const uncategorizedExercises = allExercises.filter(
+      (ex) =>
+        !Array.isArray(ex.categoryIds) ||
+        ex.categoryIds.filter((cid) => categoryMap.has(cid)).length === 0
+    );
+
+    const activeSearchModalCategory =
+      expandedCategoryId && expandedCategoryId !== "uncategorized"
+        ? expandedCategoryId
+        : "all";
 
     return (
       <section className="screen">
@@ -264,20 +407,10 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
         </h1>
         {sectionTabs}
 
-        {notice.text && (
-          <div
-            className={`inline-toast ${notice.type === "error" ? "is-error" : ""}`}
-            role="status"
-          >
-            <Icon name={notice.type === "error" ? "close" : "check"} size={15} />
-            <span>{notice.text}</span>
-          </div>
-        )}
-
         <div className="plan-card">
           <p className="eyebrow">ADD NEW EXERCISE</p>
           <p className="muted card-helper">
-            Just save the exercise name here. You&apos;ll choose how many sets to do when adding it to a workout plan.
+            Add the exercise name and optionally tag one or more body parts. Sets are chosen inside your workout plan.
           </p>
           <form className="inline-create-form no-top-margin" onSubmit={handleAddToLibrary}>
             <input
@@ -285,152 +418,459 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
               value={newLibExerciseName}
               maxLength={80}
               onChange={(e) => setNewLibExerciseName(e.target.value)}
-              placeholder="e.g. Incline Dumbbell Press"
+              placeholder="e.g. Cable Fly"
               aria-label="New exercise name"
             />
             <button type="submit" className="primary-button">
               <Icon name="plus" size={17} /> Add
             </button>
           </form>
+
+          <div className="cat-assign-row" aria-label="Assign categories">
+            {categories.map((cat) => {
+              const active = newLibCategoryIds.includes(cat.id);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`cat-assign-chip ${active ? "active" : ""}`}
+                  aria-pressed={active}
+                  onClick={() =>
+                    setNewLibCategoryIds((prev) => toggleCategoryId(prev, cat.id))
+                  }
+                >
+                  {active && <Icon name="check" size={12} />}
+                  <span>{cat.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="plan-card">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">SAVED EXERCISES</p>
-              <h2>{allExercises.length} total</h2>
+              <p className="eyebrow">BROWSE BY CATEGORY</p>
+              <h2>
+                {allExercises.length} {allExercises.length === 1 ? "exercise" : "exercises"}
+                <span className="heading-meta"> · {categories.length} groups</span>
+              </h2>
             </div>
+            <button
+              type="button"
+              className="inline-action-button edit-plan-link"
+              onClick={() => {
+                setCreatingCategory((v) => !v);
+                setNewCategoryName("");
+              }}
+            >
+              <Icon name={creatingCategory ? "close" : "plus"} size={14} />
+              {creatingCategory ? "Cancel" : "Category"}
+            </button>
           </div>
 
-          <div className="search-box">
-            <Icon name="search" size={17} />
-            <input
-              type="search"
-              value={librarySearch}
-              onFocus={(e) => scrollInputIntoView(e.currentTarget.closest(".search-box"))}
-              onChange={(e) => setLibrarySearch(e.target.value)}
-              placeholder="Search exercises..."
-              aria-label="Search saved exercises"
-            />
-            {librarySearch && (
-              <button
-                type="button"
-                className="search-clear"
-                onClick={() => setLibrarySearch("")}
-                aria-label="Clear search"
-              >
-                <Icon name="close" size={15} />
+          {creatingCategory && (
+            <form className="cat-create-box" onSubmit={handleCreateCategory}>
+              <input
+                className="plan-input"
+                value={newCategoryName}
+                maxLength={40}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="New category name (e.g. Calves)"
+                aria-label="New category name"
+                autoFocus
+              />
+              <button type="submit" className="primary-button">
+                Create
               </button>
-            )}
-          </div>
+            </form>
+          )}
 
-          {filteredLibrary.length === 0 ? (
-            <p className="muted editor-empty">
-              {allExercises.length === 0
-                ? "No exercises yet. Add your first one above."
-                : `No exercises match "${librarySearch}".`}
-            </p>
-          ) : (
-            <div className="library-list">
-              {filteredLibrary.map((exercise) => {
-                const isEditing = editingLibId === exercise.id;
-                return (
-                  <div className="library-row" key={exercise.id}>
-                    {isEditing ? (
-                      <div className="rename-card-body full-width">
-                        <input
-                          className="plan-input"
-                          value={editingLibName}
-                          maxLength={80}
-                          onChange={(e) => setEditingLibName(e.target.value)}
-                          autoFocus
-                        />
-                        <div className="rename-card-actions">
-                          <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={() => setEditingLibId(null)}
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            className="primary-button"
-                            onClick={() => saveRenameLibraryExercise(exercise.id)}
-                          >
-                            Save
-                          </button>
-                        </div>
+          <button
+            type="button"
+            className="search-box search-trigger-btn lg-inline-trigger"
+            onClick={() => setSearchModalMode("library")}
+            aria-haspopup="dialog"
+          >
+            <Icon name="search" size={17} />
+            <span className={librarySearch ? "trigger-text" : "trigger-placeholder"}>
+              {librarySearch || "Search across all categories..."}
+            </span>
+          </button>
+
+          <div className="cat-accordion">
+            {categories.map((cat) => {
+              const items = allExercises.filter((ex) =>
+                (ex.categoryIds ?? []).includes(cat.id)
+              );
+              const isExpanded = expandedCategoryId === cat.id;
+              const isRenamingCat = renamingCategoryId === cat.id;
+
+              return (
+                <div
+                  className={`cat-card ${isExpanded ? "is-expanded" : ""}`}
+                  key={cat.id}
+                >
+                  <button
+                    type="button"
+                    className="cat-card-header"
+                    aria-expanded={isExpanded}
+                    onClick={() =>
+                      setExpandedCategoryId(isExpanded ? null : cat.id)
+                    }
+                  >
+                    <span className="cat-card-title-wrap">
+                      <strong>{cat.name}</strong>
+                      {cat.isCustom && (
+                        <span className="cat-custom-tag">Custom</span>
+                      )}
+                    </span>
+                    <span className="cat-card-meta">
+                      <span className="cat-count-pill">{items.length}</span>
+                      <span
+                        className={`cat-chevron ${isExpanded ? "is-open" : ""}`}
+                      >
+                        <Icon name="chevronRight" size={17} />
+                      </span>
+                    </span>
+                  </button>
+
+                  {isExpanded && (
+                    <div className="cat-card-body">
+                      <div className="cat-manage-bar">
+                        {isRenamingCat ? (
+                          <div className="cat-rename-row">
+                            <input
+                              className="plan-input"
+                              value={renamingCategoryName}
+                              maxLength={40}
+                              onChange={(e) =>
+                                setRenamingCategoryName(e.target.value)
+                              }
+                              autoFocus
+                            />
+                            <button
+                              type="button"
+                              className="primary-button"
+                              onClick={() => handleSaveRenameCategory(cat.id)}
+                            >
+                              Save
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="cat-manage-btn"
+                              onClick={() => {
+                                setRenamingCategoryId(cat.id);
+                                setRenamingCategoryName(cat.name);
+                              }}
+                            >
+                              <Icon name="edit" size={13} /> Rename
+                            </button>
+                            <button
+                              type="button"
+                              className="cat-manage-btn is-danger"
+                              onClick={() => setConfirmDeleteCategoryId(cat.id)}
+                            >
+                              <Icon name="trash" size={13} /> Delete category
+                            </button>
+                          </>
+                        )}
                       </div>
-                    ) : (
-                      <>
-                        <span className="library-name">{exercise.name}</span>
-                        <div className="plan-ex-buttons">
+
+                      {items.length === 0 ? (
+                        <div className="cat-empty">
+                          <p className="muted">No exercises in {cat.name} yet.</p>
                           <button
                             type="button"
-                            aria-label={`Rename ${exercise.name}`}
+                            className="secondary-button cat-empty-btn"
                             onClick={() => {
-                              setEditingLibId(exercise.id);
-                              setEditingLibName(exercise.name);
+                              setNewLibCategoryIds([cat.id]);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
                             }}
                           >
-                            <Icon name="edit" size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            className="remove-exercise-button"
-                            aria-label={`Delete ${exercise.name}`}
-                            onClick={() => setConfirmDeleteLibId(exercise.id)}
-                          >
-                            <Icon name="trash" size={15} />
+                            <Icon name="plus" size={14} /> Add to {cat.name}
                           </button>
                         </div>
-                      </>
-                    )}
+                      ) : (
+                        <div className="library-list">
+                          {items.map((exercise) => {
+                            const isEditing = editingLibId === exercise.id;
+                            const otherCats = (exercise.categoryIds ?? [])
+                              .filter((cid) => cid !== cat.id && categoryMap.has(cid))
+                              .map((cid) => categoryMap.get(cid));
+
+                            return (
+                              <div className="library-row" key={`${cat.id}-${exercise.id}`}>
+                                {isEditing ? (
+                                  <div className="rename-card-body full-width">
+                                    <input
+                                      className="plan-input"
+                                      value={editingLibName}
+                                      maxLength={80}
+                                      onChange={(e) => setEditingLibName(e.target.value)}
+                                      autoFocus
+                                    />
+                                    <div className="cat-assign-row compact">
+                                      {categories.map((c) => {
+                                        const active = editingLibCategoryIds.includes(c.id);
+                                        return (
+                                          <button
+                                            key={c.id}
+                                            type="button"
+                                            className={`cat-assign-chip ${active ? "active" : ""}`}
+                                            aria-pressed={active}
+                                            onClick={() =>
+                                              setEditingLibCategoryIds((prev) =>
+                                                toggleCategoryId(prev, c.id)
+                                              )
+                                            }
+                                          >
+                                            {active && <Icon name="check" size={11} />}
+                                            <span>{c.name}</span>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                    <div className="rename-card-actions">
+                                      <button
+                                        type="button"
+                                        className="secondary-button"
+                                        onClick={() => {
+                                          setEditingLibId(null);
+                                          setEditingLibCategoryIds([]);
+                                        }}
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="primary-button"
+                                        onClick={() => saveEditLibraryExercise(exercise.id)}
+                                      >
+                                        Save
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <div className="library-item-info">
+                                      <span className="library-name">{exercise.name}</span>
+                                      {otherCats.length > 0 && (
+                                        <span className="library-subcats">
+                                          Also: {otherCats.join(", ")}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="plan-ex-buttons">
+                                      <button
+                                        type="button"
+                                        aria-label={`Edit ${exercise.name}`}
+                                        onClick={() => openEditLibraryExercise(exercise)}
+                                      >
+                                        <Icon name="edit" size={15} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="remove-exercise-button"
+                                        aria-label={`Delete ${exercise.name}`}
+                                        onClick={() => setConfirmDeleteLibId(exercise.id)}
+                                      >
+                                        <Icon name="trash" size={15} />
+                                      </button>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {uncategorizedExercises.length > 0 && (
+              <div
+                className={`cat-card ${
+                  expandedCategoryId === "uncategorized" ? "is-expanded" : ""
+                }`}
+              >
+                <button
+                  type="button"
+                  className="cat-card-header"
+                  aria-expanded={expandedCategoryId === "uncategorized"}
+                  onClick={() =>
+                    setExpandedCategoryId(
+                      expandedCategoryId === "uncategorized"
+                        ? null
+                        : "uncategorized"
+                    )
+                  }
+                >
+                  <span className="cat-card-title-wrap">
+                    <strong>Uncategorized</strong>
+                  </span>
+                  <span className="cat-card-meta">
+                    <span className="cat-count-pill">
+                      {uncategorizedExercises.length}
+                    </span>
+                    <span
+                      className={`cat-chevron ${
+                        expandedCategoryId === "uncategorized" ? "is-open" : ""
+                      }`}
+                    >
+                      <Icon name="chevronRight" size={17} />
+                    </span>
+                  </span>
+                </button>
+                {expandedCategoryId === "uncategorized" && (
+                  <div className="cat-card-body">
+                    <div className="library-list">
+                      {uncategorizedExercises.map((exercise) => (
+                        <div className="library-row" key={exercise.id}>
+                          <span className="library-name">{exercise.name}</span>
+                          <div className="plan-ex-buttons">
+                            <button
+                              type="button"
+                              aria-label={`Edit ${exercise.name}`}
+                              onClick={() => openEditLibraryExercise(exercise)}
+                            >
+                              <Icon name="edit" size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="remove-exercise-button"
+                              aria-label={`Delete ${exercise.name}`}
+                              onClick={() => setConfirmDeleteLibId(exercise.id)}
+                            >
+                              <Icon name="trash" size={15} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
-        {pendingDelete && (
-          <div
-            className="sheet-backdrop"
-            role="presentation"
-            onClick={() => setConfirmDeleteLibId(null)}
-          >
-            <div
-              className="bottom-sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="del-lib-title"
-              onClick={(e) => e.stopPropagation()}
+        <ModalSheet
+          open={Boolean(pendingDeleteCat)}
+          onClose={() => setConfirmDeleteCategoryId(null)}
+          labelledBy="del-cat-title"
+        >
+          <h2 id="del-cat-title">Remove category?</h2>
+          <p className="muted">
+            &ldquo;{pendingDeleteCat?.name}&rdquo; will be removed. All exercises inside it will be kept safely (no exercises or history will be deleted).
+          </p>
+          <div className="sheet-actions">
+            <button
+              type="button"
+              className="secondary-button big-tap"
+              onClick={() => setConfirmDeleteCategoryId(null)}
             >
-              <div className="sheet-handle" />
-              <h2 id="del-lib-title">Delete exercise?</h2>
-              <p className="muted">
-                &ldquo;{pendingDelete.name}&rdquo; will be removed from your library and any workouts using it. Past workout records in History stay safe.
-              </p>
-              <div className="sheet-actions">
-                <button
-                  type="button"
-                  className="secondary-button big-tap"
-                  onClick={() => setConfirmDeleteLibId(null)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="primary-button danger-button big-tap"
-                  onClick={() => handleDeleteLibraryExercise(pendingDelete.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary-button danger-button big-tap"
+              onClick={() => handleDeleteCategory(pendingDeleteCat.id)}
+            >
+              Remove category
+            </button>
           </div>
-        )}
+        </ModalSheet>
+
+        <ModalSheet
+          open={Boolean(pendingDelete)}
+          onClose={() => setConfirmDeleteLibId(null)}
+          labelledBy="del-lib-title"
+        >
+          <h2 id="del-lib-title">Delete exercise?</h2>
+          <p className="muted">
+            &ldquo;{pendingDelete?.name}&rdquo; will be removed from your library and any workouts using it. Past workout records in History stay safe.
+          </p>
+          <div className="sheet-actions">
+            <button
+              type="button"
+              className="secondary-button big-tap"
+              onClick={() => setConfirmDeleteLibId(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary-button danger-button big-tap"
+              onClick={() => handleDeleteLibraryExercise(pendingDelete.id)}
+            >
+              Delete
+            </button>
+          </div>
+        </ModalSheet>
+
+        <ExerciseSearchModal
+          open={searchModalMode === "library"}
+          mode="library"
+          title="Search exercises"
+          placeholder="Search exercise or body part..."
+          initialQuery={librarySearch}
+          exercises={allExercises}
+          categories={categories}
+          initialCategoryId={activeSearchModalCategory}
+          onQueryChange={setLibrarySearch}
+          onClose={() => setSearchModalMode(null)}
+          onSelectExercise={(exercise) => {
+            const firstCat = (exercise.categoryIds ?? []).find((cid) =>
+              categoryMap.has(cid)
+            );
+            setExpandedCategoryId(firstCat || "uncategorized");
+            openEditLibraryExercise(exercise);
+          }}
+          onCreateExercise={(name) => {
+            const exists = allExercises.find(
+              (ex) => ex.name.trim().toLowerCase() === name.toLowerCase()
+            );
+            if (exists) {
+              showNotice(`"${exists.name}" is already in your exercise list.`, "error");
+              return;
+            }
+            const inferred = inferCategoriesForExercise(name).filter((cid) =>
+              categoryMap.has(cid)
+            );
+            const assigned =
+              activeSearchModalCategory !== "all"
+                ? [activeSearchModalCategory]
+                : inferred;
+            const reusedId = findMatchingHistoryId(data.lastPerformance, name);
+            const id = reusedId || createId("ex");
+            updateData((current) => ({
+              ...current,
+              exercises: {
+                ...current.exercises,
+                [id]: {
+                  id,
+                  name,
+                  categoryIds: assigned,
+                  unit: current.lastPerformance?.[id]?.unit ?? "kg",
+                },
+              },
+            }));
+            setLibrarySearch("");
+            if (assigned.length > 0) setExpandedCategoryId(assigned[0]);
+            showNotice(
+              reusedId
+                ? `Restored "${name}" with its previous workout records.`
+                : `Added "${name}" to your exercises.`
+            );
+          }}
+        />
       </section>
     );
   }
@@ -636,10 +1076,13 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     showNotice(`Added "${ex.name}" (${pickerSets} ${pickerSets === 1 ? "set" : "sets"}).`);
   }
 
-  function createAndAddExercise() {
-    const name = workoutSearch.trim();
+  function createAndAddExercise(overrideName) {
+    const name = String(overrideName ?? workoutSearch).trim();
     if (!selectedWorkoutId || !name) return;
 
+    const inferred = inferCategoriesForExercise(name).filter((cid) =>
+      categoryMap.has(cid)
+    );
     const reusedId = findMatchingHistoryId(data.lastPerformance, name);
     const id = reusedId || createId("ex");
     updateData((current) => {
@@ -653,6 +1096,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
           [id]: {
             id,
             name,
+            categoryIds: inferred,
             unit: current.lastPerformance?.[id]?.unit ?? "kg",
           },
         },
@@ -814,16 +1258,6 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
         ))}
       </div>
 
-      {notice.text && (
-        <div
-          className={`inline-toast ${notice.type === "error" ? "is-error" : ""}`}
-          role="status"
-        >
-          <Icon name={notice.type === "error" ? "close" : "check"} size={15} />
-          <span>{notice.text}</span>
-        </div>
-      )}
-
       {/* Assign workout card */}
       <div className="plan-card">
         <p className="eyebrow">ASSIGNED WORKOUT</p>
@@ -959,27 +1393,24 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
                           </div>
 
                           <div className="plan-ex-controls">
-                            <div className="plan-sets-control">
-                              <span className="plan-sets-label">Sets</span>
-                              <div className="set-stepper">
-                                <button
-                                  type="button"
-                                  aria-label={`Decrease sets for ${exercise.name}`}
-                                  disabled={setsCount <= 1}
-                                  onClick={() => changeWorkoutExerciseSets(exerciseId, -1)}
-                                >
-                                  −
-                                </button>
-                                <strong>{setsCount}</strong>
-                                <button
-                                  type="button"
-                                  aria-label={`Increase sets for ${exercise.name}`}
-                                  disabled={setsCount >= 20}
-                                  onClick={() => changeWorkoutExerciseSets(exerciseId, 1)}
-                                >
-                                  +
-                                </button>
-                              </div>
+                            <div className="set-stepper" aria-label="Planned sets">
+                              <button
+                                type="button"
+                                aria-label={`Decrease sets for ${exercise.name}`}
+                                disabled={setsCount <= 1}
+                                onClick={() => changeWorkoutExerciseSets(exerciseId, -1)}
+                              >
+                                −
+                              </button>
+                              <strong>{setsCount}</strong>
+                              <button
+                                type="button"
+                                aria-label={`Increase sets for ${exercise.name}`}
+                                disabled={setsCount >= 20}
+                                onClick={() => changeWorkoutExerciseSets(exerciseId, 1)}
+                              >
+                                +
+                              </button>
                             </div>
 
                             <div className="plan-ex-buttons">
@@ -1059,27 +1490,17 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
               </div>
             </div>
 
-            <div className="search-box">
+            <button
+              type="button"
+              className="search-box search-trigger-btn lg-inline-trigger"
+              onClick={() => setSearchModalMode("picker")}
+              aria-haspopup="dialog"
+            >
               <Icon name="search" size={17} />
-              <input
-                type="search"
-                value={workoutSearch}
-                onFocus={(e) => scrollInputIntoView(e.currentTarget.closest(".search-box"))}
-                onChange={(e) => setWorkoutSearch(e.target.value)}
-                placeholder="Search exercises..."
-                aria-label="Search exercises to add"
-              />
-              {workoutSearch && (
-                <button
-                  type="button"
-                  className="search-clear"
-                  onClick={() => setWorkoutSearch("")}
-                  aria-label="Clear search"
-                >
-                  <Icon name="close" size={15} />
-                </button>
-              )}
-            </div>
+              <span className={workoutSearch ? "trigger-text" : "trigger-placeholder"}>
+                {workoutSearch || "Search or add exercise..."}
+              </span>
+            </button>
 
             {trimmedSearch.length > 0 && (
               <div className="picker-exercise-list">
@@ -1111,7 +1532,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
                   <button
                     type="button"
                     className="picker-ex-row create-row"
-                    onClick={createAndAddExercise}
+                    onClick={() => createAndAddExercise()}
                   >
                     <span>
                       Create &ldquo;{workoutSearch.trim()}&rdquo; &amp; add ({pickerSets}{" "}
@@ -1135,88 +1556,88 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
         </>
       )}
 
-      {confirmRemoveExId && (
-        <div
-          className="sheet-backdrop"
-          role="presentation"
-          onClick={() => setConfirmRemoveExId(null)}
-        >
-          <div
-            className="bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="rem-ex-title"
-            onClick={(e) => e.stopPropagation()}
+      <ModalSheet
+        open={Boolean(confirmRemoveExId)}
+        onClose={() => setConfirmRemoveExId(null)}
+        labelledBy="rem-ex-title"
+      >
+        <h2 id="rem-ex-title">Remove exercise from workout?</h2>
+        <p className="muted">
+          Are you sure you want to remove{" "}
+          <strong>{data.exercises[confirmRemoveExId]?.name || "this exercise"}</strong>{" "}
+          from {selectedWorkout?.name || "this workout"}? Past records stay saved.
+        </p>
+        <div className="sheet-actions">
+          <button
+            type="button"
+            className="secondary-button big-tap"
+            onClick={() => setConfirmRemoveExId(null)}
           >
-            <div className="sheet-handle" />
-            <h2 id="rem-ex-title">Remove exercise from workout?</h2>
-            <p className="muted">
-              Are you sure you want to remove{" "}
-              <strong>{data.exercises[confirmRemoveExId]?.name || "this exercise"}</strong>{" "}
-              from {selectedWorkout?.name || "this workout"}? Past records stay saved.
-            </p>
-            <div className="sheet-actions">
-              <button
-                type="button"
-                className="secondary-button big-tap"
-                onClick={() => setConfirmRemoveExId(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="primary-button danger-button big-tap"
-                onClick={() => {
-                  const id = confirmRemoveExId;
-                  setConfirmRemoveExId(null);
-                  removeExercise(id);
-                }}
-              >
-                Remove
-              </button>
-            </div>
-          </div>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="primary-button danger-button big-tap"
+            onClick={() => {
+              const id = confirmRemoveExId;
+              setConfirmRemoveExId(null);
+              removeExercise(id);
+            }}
+          >
+            Remove
+          </button>
         </div>
-      )}
+      </ModalSheet>
 
-      {confirmDeleteWorkout && (
-        <div
-          className="sheet-backdrop"
-          role="presentation"
-          onClick={() => setConfirmDeleteWorkout(false)}
-        >
-          <div
-            className="bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="del-workout-title"
-            onClick={(e) => e.stopPropagation()}
+      <ModalSheet
+        open={confirmDeleteWorkout}
+        onClose={() => setConfirmDeleteWorkout(false)}
+        labelledBy="del-workout-title"
+      >
+        <h2 id="del-workout-title">Delete this workout?</h2>
+        <p className="muted">
+          &ldquo;{selectedWorkout?.name || "This workout"}&rdquo; will be removed.
+          Any days using it will become Rest Day. Your exercise history stays safe.
+        </p>
+        <div className="sheet-actions">
+          <button
+            type="button"
+            className="secondary-button big-tap"
+            onClick={() => setConfirmDeleteWorkout(false)}
           >
-            <div className="sheet-handle" />
-            <h2 id="del-workout-title">Delete this workout?</h2>
-            <p className="muted">
-              &ldquo;{selectedWorkout?.name || "This workout"}&rdquo; will be removed.
-              Any days using it will become Rest Day. Your exercise history stays safe.
-            </p>
-            <div className="sheet-actions">
-              <button
-                type="button"
-                className="secondary-button big-tap"
-                onClick={() => setConfirmDeleteWorkout(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="primary-button danger-button big-tap"
-                onClick={handleDeleteWorkout}
-              >
-                Delete workout
-              </button>
-            </div>
-          </div>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="primary-button danger-button big-tap"
+            onClick={handleDeleteWorkout}
+          >
+            Delete workout
+          </button>
         </div>
-      )}
+      </ModalSheet>
+
+      <ExerciseSearchModal
+        open={searchModalMode === "picker" && Boolean(selectedWorkout)}
+        mode="picker"
+        title="Select exercise"
+        placeholder="Search exercise or body part..."
+        initialQuery={workoutSearch}
+        exercises={allExercises}
+        categories={categories}
+        usedExerciseIds={usedExerciseIds}
+        pickerSets={pickerSets}
+        onChangePickerSets={setPickerSets}
+        onQueryChange={setWorkoutSearch}
+        onClose={() => setSearchModalMode(null)}
+        onSelectExercise={(exercise) => {
+          addExerciseToWorkout(exercise.id);
+          setWorkoutSearch("");
+        }}
+        onCreateExercise={(name) => {
+          createAndAddExercise(name);
+        }}
+      />
     </section>
   );
 }

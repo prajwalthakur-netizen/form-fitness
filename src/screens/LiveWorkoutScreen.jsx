@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { Icon } from "../components/Icons.jsx";
+import { ModalSheet } from "../components/ModalSheet.jsx";
+import { useToast } from "../components/ToastContext.jsx";
 import { getLatestExercisePerformance } from "../data/history.js";
-import { useBackHandler } from "../utils/backHandler.js";
 import { formatDate } from "../utils/date.js";
 import { formatWeight, parseReps, parseWeight } from "../utils/number.js";
 
@@ -41,22 +42,9 @@ export function LiveWorkoutScreen({
   const [noteOpen, setNoteOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
   const [confirmRemoveSet, setConfirmRemoveSet] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
   const [poppedSetId, setPoppedSetId] = useState(null);
   const rowRefs = useRef({});
-
-  useBackHandler(noteOpen, () => {
-    setNoteOpen(false);
-    return true;
-  });
-  useBackHandler(finishOpen, () => {
-    setFinishOpen(false);
-    return true;
-  });
-  useBackHandler(confirmRemoveSet, () => {
-    setConfirmRemoveSet(false);
-    return true;
-  });
+  const { showToast } = useToast();
 
   const exercises = activeSession.exercises;
   const totalExercises = exercises.length;
@@ -91,7 +79,6 @@ export function LiveWorkoutScreen({
 
   function handleChangeUnit(nextUnit) {
     if (nextUnit === unit) return;
-    setErrorMsg("");
     updateCurrentExercise((ex) => ({
       ...ex,
       unit: nextUnit,
@@ -112,7 +99,6 @@ export function LiveWorkoutScreen({
 
   function goToExercise(nextIndex) {
     if (nextIndex < 0 || nextIndex >= totalExercises) return;
-    setErrorMsg("");
     onUpdateSession((session) => ({
       ...session,
       currentExerciseIndex: nextIndex,
@@ -122,7 +108,6 @@ export function LiveWorkoutScreen({
   function handleSetChange(setId, field, value) {
     const clean =
       field === "weight" ? sanitizeWeightInput(value) : sanitizeRepsInput(value);
-    setErrorMsg("");
     updateCurrentExercise((ex) => ({
       ...ex,
       sets: ex.sets.map((s) => (s.id === setId ? { ...s, [field]: clean } : s)),
@@ -134,19 +119,19 @@ export function LiveWorkoutScreen({
     const reps = parseReps(setItem.reps);
 
     if (weight === null) {
-      setErrorMsg(
+      showToast(
         `Set ${setIdx + 1}: enter a valid value in ${unit} (e.g. ${
           unit === "plates" ? "4 or 4.5" : "10.5 or 0"
-        }).`
+        }).`,
+        "error"
       );
       return;
     }
     if (reps === null || reps < 1) {
-      setErrorMsg(`Set ${setIdx + 1}: enter reps as a whole number (at least 1).`);
+      showToast(`Set ${setIdx + 1}: enter reps as a whole number (at least 1).`, "error");
       return;
     }
 
-    setErrorMsg("");
     setPoppedSetId(setItem.id);
     window.setTimeout(() => {
       setPoppedSetId((prev) => (prev === setItem.id ? null : prev));
@@ -186,7 +171,6 @@ export function LiveWorkoutScreen({
   }
 
   function handleEditSet(setId) {
-    setErrorMsg("");
     updateCurrentExercise((ex) => ({
       ...ex,
       sets: ex.sets.map((s) => (s.id === setId ? { ...s, editing: true } : s)),
@@ -194,7 +178,6 @@ export function LiveWorkoutScreen({
   }
 
   function handleToggleSkipSet(setId) {
-    setErrorMsg("");
     updateCurrentExercise((ex) => ({
       ...ex,
       sets: ex.sets.map((s) =>
@@ -426,12 +409,6 @@ export function LiveWorkoutScreen({
         </div>
       )}
 
-      {errorMsg && (
-        <p className="live-error" role="alert">
-          {errorMsg}
-        </p>
-      )}
-
       <div className="sets-stack">
         {currentExercise.sets.map((setItem, idx) => {
           const prevSet = prevSets[idx];
@@ -585,180 +562,147 @@ export function LiveWorkoutScreen({
         <Icon name="check" size={19} />
       </button>
 
-      {noteOpen && (
-        <div
-          className="sheet-backdrop"
-          role="presentation"
+      <ModalSheet
+        open={noteOpen}
+        onClose={() => setNoteOpen(false)}
+        labelledBy="note-title"
+      >
+        <div className="sheet-header">
+          <div>
+            <p className="eyebrow">EXERCISE NOTE</p>
+            <h2 id="note-title">{currentExercise.exerciseName}</h2>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setNoteOpen(false)}
+            aria-label="Close notes"
+          >
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+
+        {previous?.note && (
+          <div className="prev-note-box">
+            <span className="eyebrow">
+              LAST NOTE · {formatDate(previous.date).toUpperCase()}
+            </span>
+            <p>{previous.note}</p>
+          </div>
+        )}
+
+        <label className="field-label" htmlFor="exercise-note-input">
+          Today&apos;s note
+        </label>
+        <textarea
+          id="exercise-note-input"
+          className="plan-input note-textarea"
+          rows={4}
+          maxLength={400}
+          value={currentExercise.note}
+          onChange={(e) => handleNoteChange(e.target.value)}
+          placeholder="Form cues, tempo, seat height, how it felt..."
+        />
+
+        <button
+          type="button"
+          className="primary-button full-button big-tap"
           onClick={() => setNoteOpen(false)}
         >
-          <div
-            className="bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="note-title"
-            onClick={(e) => e.stopPropagation()}
+          Done
+        </button>
+      </ModalSheet>
+
+      <ModalSheet
+        open={confirmRemoveSet}
+        onClose={() => setConfirmRemoveSet(false)}
+        labelledBy="remove-set-title"
+      >
+        <h2 id="remove-set-title">Remove last pending set?</h2>
+        <p className="muted">
+          Are you sure you want to remove the last unsaved set from{" "}
+          <strong>{currentExercise.exerciseName}</strong>?
+        </p>
+        <div className="sheet-actions">
+          <button
+            type="button"
+            className="secondary-button big-tap"
+            onClick={() => setConfirmRemoveSet(false)}
           >
-            <div className="sheet-handle" />
-            <div className="sheet-header">
-              <div>
-                <p className="eyebrow">EXERCISE NOTE</p>
-                <h2 id="note-title">{currentExercise.exerciseName}</h2>
-              </div>
-              <button
-                type="button"
-                className="icon-button"
-                onClick={() => setNoteOpen(false)}
-                aria-label="Close notes"
-              >
-                <Icon name="close" size={18} />
-              </button>
-            </div>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="primary-button danger-button big-tap"
+            onClick={() => {
+              setConfirmRemoveSet(false);
+              handleRemovePendingSet();
+            }}
+          >
+            Remove set
+          </button>
+        </div>
+      </ModalSheet>
 
-            {previous?.note && (
-              <div className="prev-note-box">
-                <span className="eyebrow">
-                  LAST NOTE · {formatDate(previous.date).toUpperCase()}
-                </span>
-                <p>{previous.note}</p>
-              </div>
-            )}
+      <ModalSheet
+        open={finishOpen}
+        onClose={() => setFinishOpen(false)}
+        labelledBy="finish-title"
+      >
+        <h2 id="finish-title">
+          {totalSavedSets === 0
+            ? "No sets saved yet"
+            : isEditingFinished
+            ? "Save workout changes?"
+            : "Finish workout?"}
+        </h2>
+        <p className="muted">
+          {totalSavedSets === 0
+            ? isEditingFinished
+              ? "Keep at least one saved set, or cancel editing to keep your original record."
+              : "Only saved sets are recorded. Discard this empty session or keep logging."
+            : isEditingFinished
+            ? `Updates your existing record with ${totalSavedSets} ${
+                totalSavedSets === 1 ? "set" : "sets"
+              } without creating a duplicate.`
+            : `You saved ${totalSavedSets} ${
+                totalSavedSets === 1 ? "set" : "sets"
+              }. Unsaved pre-filled sets will not be recorded.`}
+        </p>
 
-            <label className="field-label" htmlFor="exercise-note-input">
-              Today&apos;s note
-            </label>
-            <textarea
-              id="exercise-note-input"
-              className="plan-input note-textarea"
-              rows={4}
-              maxLength={400}
-              value={currentExercise.note}
-              onChange={(e) => handleNoteChange(e.target.value)}
-              placeholder="Form cues, tempo, seat height, how it felt..."
-            />
-
+        <div className="sheet-actions">
+          <button
+            type="button"
+            className="secondary-button big-tap"
+            onClick={() => setFinishOpen(false)}
+          >
+            Keep logging
+          </button>
+          {totalSavedSets === 0 ? (
             <button
               type="button"
-              className="primary-button full-button big-tap"
-              onClick={() => setNoteOpen(false)}
+              className="primary-button danger-button big-tap"
+              onClick={() => {
+                setFinishOpen(false);
+                onDiscardSession();
+              }}
             >
-              Done
+              {isEditingFinished ? "Cancel edit" : "Discard session"}
             </button>
-          </div>
+          ) : (
+            <button
+              type="button"
+              className="primary-button big-tap"
+              onClick={() => {
+                setFinishOpen(false);
+                onFinishSession();
+              }}
+            >
+              {isEditingFinished ? "Save changes" : "Save & finish"}
+            </button>
+          )}
         </div>
-      )}
-
-      {confirmRemoveSet && (
-        <div
-          className="sheet-backdrop"
-          role="presentation"
-          onClick={() => setConfirmRemoveSet(false)}
-        >
-          <div
-            className="bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="remove-set-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sheet-handle" />
-            <h2 id="remove-set-title">Remove last pending set?</h2>
-            <p className="muted">
-              Are you sure you want to remove the last unsaved set from{" "}
-              <strong>{currentExercise.exerciseName}</strong>?
-            </p>
-            <div className="sheet-actions">
-              <button
-                type="button"
-                className="secondary-button big-tap"
-                onClick={() => setConfirmRemoveSet(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="primary-button danger-button big-tap"
-                onClick={() => {
-                  setConfirmRemoveSet(false);
-                  handleRemovePendingSet();
-                }}
-              >
-                Remove set
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {finishOpen && (
-        <div
-          className="sheet-backdrop"
-          role="presentation"
-          onClick={() => setFinishOpen(false)}
-        >
-          <div
-            className="bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="finish-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sheet-handle" />
-            <h2 id="finish-title">
-              {totalSavedSets === 0
-                ? "No sets saved yet"
-                : isEditingFinished
-                ? "Save workout changes?"
-                : "Finish workout?"}
-            </h2>
-            <p className="muted">
-              {totalSavedSets === 0
-                ? isEditingFinished
-                  ? "Keep at least one saved set, or cancel editing to keep your original record."
-                  : "Only saved sets are recorded. Discard this empty session or keep logging."
-                : isEditingFinished
-                ? `Updates your existing record with ${totalSavedSets} ${
-                    totalSavedSets === 1 ? "set" : "sets"
-                  } without creating a duplicate.`
-                : `You saved ${totalSavedSets} ${
-                    totalSavedSets === 1 ? "set" : "sets"
-                  }. Unsaved pre-filled sets will not be recorded.`}
-            </p>
-
-            <div className="sheet-actions">
-              <button
-                type="button"
-                className="secondary-button big-tap"
-                onClick={() => setFinishOpen(false)}
-              >
-                Keep logging
-              </button>
-              {totalSavedSets === 0 ? (
-                <button
-                  type="button"
-                  className="primary-button danger-button big-tap"
-                  onClick={() => {
-                    setFinishOpen(false);
-                    onDiscardSession();
-                  }}
-                >
-                  {isEditingFinished ? "Cancel edit" : "Discard session"}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="primary-button big-tap"
-                  onClick={() => {
-                    setFinishOpen(false);
-                    onFinishSession();
-                  }}
-                >
-                  {isEditingFinished ? "Save changes" : "Save & finish"}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      </ModalSheet>
     </section>
   );
 }

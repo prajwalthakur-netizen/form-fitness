@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icons.jsx";
+import { ModalSheet } from "../components/ModalSheet.jsx";
+import { useToast } from "../components/ToastContext.jsx";
 import {
   createBackup,
   downloadBackup,
@@ -8,8 +10,8 @@ import {
   parseBackupText,
   readBackupFile,
 } from "../data/backup.js";
+import { migrateCategoriesData } from "../data/categories.js";
 import { cleanupExpiredSessions } from "../data/history.js";
-import { useBackHandler } from "../utils/backHandler.js";
 import { formatDaysAgo } from "../utils/date.js";
 
 export function SettingsScreen({
@@ -22,12 +24,7 @@ export function SettingsScreen({
 }) {
   const fileInputRef = useRef(null);
   const [pendingImport, setPendingImport] = useState(null);
-  const [status, setStatus] = useState({ type: "", message: "" });
-
-  useBackHandler(Boolean(pendingImport), () => {
-    setPendingImport(null);
-    return true;
-  });
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (!isNativeBackupAvailable()) return undefined;
@@ -35,36 +32,23 @@ export function SettingsScreen({
     window.__onNativeExportResult = (resultStatus, message) => {
       if (resultStatus === "ok") {
         onMarkBackedUp();
-        setStatus({
-          type: "success",
-          message: message || "Backup saved successfully.",
-        });
+        showToast(message || "Backup saved successfully.", "success");
       } else if (resultStatus === "error") {
-        setStatus({
-          type: "error",
-          message: message || "Could not export backup.",
-        });
+        showToast(message || "Could not export backup.", "error");
       }
     };
 
     window.__onNativeImportResult = (resultStatus, content, message) => {
       if (resultStatus === "cancelled") return;
       if (resultStatus === "error") {
-        setStatus({
-          type: "error",
-          message: message || "Could not read backup file.",
-        });
+        showToast(message || "Could not read backup file.", "error");
         return;
       }
       try {
         const imported = parseBackupText(content);
         setPendingImport(imported);
-        setStatus({ type: "", message: "" });
       } catch (error) {
-        setStatus({
-          type: "error",
-          message: error.message || "Could not read backup file.",
-        });
+        showToast(error.message || "Could not read backup file.", "error");
       }
     };
 
@@ -72,7 +56,7 @@ export function SettingsScreen({
       delete window.__onNativeExportResult;
       delete window.__onNativeImportResult;
     };
-  }, [onMarkBackedUp]);
+  }, [onMarkBackedUp, showToast]);
 
   function handleExport() {
     if (isNativeBackupAvailable()) {
@@ -80,10 +64,7 @@ export function SettingsScreen({
         const json = JSON.stringify(createBackup(data), null, 2);
         window.FormNative.exportBackup(getBackupFilename(), json);
       } catch {
-        setStatus({
-          type: "error",
-          message: "Could not open the file picker.",
-        });
+        showToast("Could not open the file picker.", "error");
       }
       return;
     }
@@ -91,12 +72,9 @@ export function SettingsScreen({
     try {
       downloadBackup(data);
       onMarkBackedUp();
-      setStatus({ type: "success", message: "Backup file downloaded." });
+      showToast("Backup file downloaded.", "success");
     } catch {
-      setStatus({
-        type: "error",
-        message: "Could not export backup. Please try again.",
-      });
+      showToast("Could not export backup. Please try again.", "error");
     }
   }
 
@@ -116,37 +94,29 @@ export function SettingsScreen({
     try {
       const imported = await readBackupFile(file);
       setPendingImport(imported);
-      setStatus({ type: "", message: "" });
     } catch (error) {
-      setStatus({
-        type: "error",
-        message: error.message || "Could not read backup file.",
-      });
+      showToast(error.message || "Could not read backup file.", "error");
     }
   }
 
   function confirmImport() {
     if (!pendingImport) return;
     try {
-      const cleaned = cleanupExpiredSessions({
-        ...pendingImport,
-        settings: {
-          theme: data.settings?.theme ?? "dark",
-          ...pendingImport.settings,
-        },
-      });
+      const cleaned = cleanupExpiredSessions(
+        migrateCategoriesData({
+          ...pendingImport,
+          settings: {
+            theme: data.settings?.theme ?? "dark",
+            ...pendingImport.settings,
+          },
+        })
+      );
       onReplaceData(cleaned);
       setPendingImport(null);
-      setStatus({
-        type: "success",
-        message: "Backup restored successfully.",
-      });
+      showToast("Backup restored successfully.", "success");
     } catch (error) {
       setPendingImport(null);
-      setStatus({
-        type: "error",
-        message: error.message || "Failed to replace data.",
-      });
+      showToast(error.message || "Failed to replace data.", "error");
     }
   }
 
@@ -230,15 +200,6 @@ export function SettingsScreen({
             />
           </div>
         </div>
-
-        {status.message && (
-          <p
-            className={`settings-status ${status.type === "error" ? "is-error" : "is-success"}`}
-            role="status"
-          >
-            {status.message}
-          </p>
-        )}
       </div>
 
       <div className="settings-group">
@@ -256,47 +217,36 @@ export function SettingsScreen({
         </div>
       </div>
 
-      {pendingImport && (
-        <div
-          className="sheet-backdrop"
-          role="presentation"
-          onClick={() => setPendingImport(null)}
-        >
-          <div
-            className="bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="import-title"
-            onClick={(e) => e.stopPropagation()}
+      <ModalSheet
+        open={Boolean(pendingImport)}
+        onClose={() => setPendingImport(null)}
+        labelledBy="import-title"
+      >
+        <h2 id="import-title">Replace current data?</h2>
+        <p className="muted">
+          This backup contains{" "}
+          <strong>{Object.keys(pendingImport?.workouts ?? {}).length} workouts</strong>,{" "}
+          <strong>{Object.keys(pendingImport?.exercises ?? {}).length} exercises</strong>, and{" "}
+          <strong>{(pendingImport?.sessions ?? []).length} sessions</strong>. Importing will
+          replace everything currently stored on this device.
+        </p>
+        <div className="sheet-actions">
+          <button
+            type="button"
+            className="secondary-button big-tap"
+            onClick={() => setPendingImport(null)}
           >
-            <div className="sheet-handle" />
-            <h2 id="import-title">Replace current data?</h2>
-            <p className="muted">
-              This backup contains{" "}
-              <strong>{Object.keys(pendingImport.workouts ?? {}).length} workouts</strong>,{" "}
-              <strong>{Object.keys(pendingImport.exercises ?? {}).length} exercises</strong>, and{" "}
-              <strong>{(pendingImport.sessions ?? []).length} sessions</strong>. Importing will
-              replace everything currently stored on this device.
-            </p>
-            <div className="sheet-actions">
-              <button
-                type="button"
-                className="secondary-button big-tap"
-                onClick={() => setPendingImport(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="primary-button big-tap"
-                onClick={confirmImport}
-              >
-                Replace data
-              </button>
-            </div>
-          </div>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="primary-button big-tap"
+            onClick={confirmImport}
+          >
+            Replace data
+          </button>
         </div>
-      )}
+      </ModalSheet>
     </section>
   );
 }
