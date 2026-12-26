@@ -50,6 +50,7 @@ function buildActiveSession(data, workoutId) {
       return {
         exerciseId: exercise.id,
         exerciseName: exercise.name,
+        plannedSets: count,
         unit: exercise.unit ?? previous?.unit ?? "kg",
         skipped: false,
         note: "",
@@ -110,8 +111,9 @@ function buildActiveSessionFromFinished(data, session) {
       return {
         exerciseId: id,
         exerciseName: log?.name ?? ex?.name ?? "Exercise",
+        plannedSets: log?.plannedSets ?? plannedCount,
         unit: log?.unit ?? ex?.unit ?? "kg",
-        skipped: false,
+        skipped: Boolean(log?.skipped),
         note: log?.note ?? "",
         sets,
       };
@@ -204,6 +206,7 @@ function App() {
     overrideState.date === todayKey ? overrideState.workoutId : undefined;
 
   useEffect(() => {
+    document.documentElement.classList.toggle("light-theme", lightTheme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute("content", lightTheme ? "#f6f8fb" : "#0a0a0c");
@@ -335,7 +338,14 @@ function App() {
             reps: s.savedReps,
           }));
 
-        if (savedSets.length === 0) continue;
+        const skippedSets = ex.sets.filter((s) => s.skipped && !s.saved).length;
+        const plannedSets = ex.plannedSets ?? ex.sets.length;
+        const addedSets = Math.max(0, ex.sets.length - plannedSets);
+        const isExerciseSkipped = Boolean(ex.skipped);
+
+        if (savedSets.length === 0 && !isExerciseSkipped && skippedSets === 0) {
+          continue;
+        }
 
         const record = {
           exerciseId: ex.exerciseId,
@@ -344,15 +354,29 @@ function App() {
           workoutName: draft.workoutName,
           unit: ex.unit === "plates" ? "plates" : "kg",
           note: (ex.note ?? "").trim(),
+          plannedSets,
+          addedSets,
+          skippedSets,
+          skipped: isExerciseSkipped,
           sets: savedSets,
         };
 
         exerciseLogs[ex.exerciseId] = record;
 
-        // Only update permanent lastPerformance if this session is at least as recent
-        const existingPerf = nextLastPerformance[ex.exerciseId];
-        if (!existingPerf || record.date >= (existingPerf.date ?? "")) {
-          nextLastPerformance[ex.exerciseId] = record;
+        // Only update permanent lastPerformance when at least one set was actually saved
+        if (savedSets.length > 0) {
+          const existingPerf = nextLastPerformance[ex.exerciseId];
+          if (!existingPerf || record.date >= (existingPerf.date ?? "")) {
+            nextLastPerformance[ex.exerciseId] = {
+              exerciseId: record.exerciseId,
+              name: record.name,
+              date: record.date,
+              workoutName: record.workoutName,
+              unit: record.unit,
+              note: record.note,
+              sets: savedSets,
+            };
+          }
         }
       }
 

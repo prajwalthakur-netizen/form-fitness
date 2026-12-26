@@ -1,6 +1,13 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icons.jsx";
-import { downloadBackup, readBackupFile } from "../data/backup.js";
+import {
+  createBackup,
+  downloadBackup,
+  getBackupFilename,
+  isNativeBackupAvailable,
+  parseBackupText,
+  readBackupFile,
+} from "../data/backup.js";
 import { cleanupExpiredSessions } from "../data/history.js";
 import { useBackHandler } from "../utils/backHandler.js";
 import { formatDaysAgo } from "../utils/date.js";
@@ -22,7 +29,65 @@ export function SettingsScreen({
     return true;
   });
 
+  useEffect(() => {
+    if (!isNativeBackupAvailable()) return undefined;
+
+    window.__onNativeExportResult = (resultStatus, message) => {
+      if (resultStatus === "ok") {
+        onMarkBackedUp();
+        setStatus({
+          type: "success",
+          message: message || "Backup saved successfully.",
+        });
+      } else if (resultStatus === "error") {
+        setStatus({
+          type: "error",
+          message: message || "Could not export backup.",
+        });
+      }
+    };
+
+    window.__onNativeImportResult = (resultStatus, content, message) => {
+      if (resultStatus === "cancelled") return;
+      if (resultStatus === "error") {
+        setStatus({
+          type: "error",
+          message: message || "Could not read backup file.",
+        });
+        return;
+      }
+      try {
+        const imported = parseBackupText(content);
+        setPendingImport(imported);
+        setStatus({ type: "", message: "" });
+      } catch (error) {
+        setStatus({
+          type: "error",
+          message: error.message || "Could not read backup file.",
+        });
+      }
+    };
+
+    return () => {
+      delete window.__onNativeExportResult;
+      delete window.__onNativeImportResult;
+    };
+  }, [onMarkBackedUp]);
+
   function handleExport() {
+    if (isNativeBackupAvailable()) {
+      try {
+        const json = JSON.stringify(createBackup(data), null, 2);
+        window.FormNative.exportBackup(getBackupFilename(), json);
+      } catch {
+        setStatus({
+          type: "error",
+          message: "Could not open the file picker.",
+        });
+      }
+      return;
+    }
+
     try {
       downloadBackup(data);
       onMarkBackedUp();
@@ -33,6 +98,14 @@ export function SettingsScreen({
         message: "Could not export backup. Please try again.",
       });
     }
+  }
+
+  function handleImportClick() {
+    if (isNativeBackupAvailable()) {
+      window.FormNative.importBackup();
+      return;
+    }
+    fileInputRef.current?.click();
   }
 
   async function handleFileSelect(event) {
@@ -144,7 +217,7 @@ export function SettingsScreen({
             <button
               type="button"
               className="secondary-button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={handleImportClick}
             >
               Import
             </button>

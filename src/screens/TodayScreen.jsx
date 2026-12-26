@@ -84,6 +84,11 @@ export function TodayScreen({
 
   const allWorkouts = Object.values(data.workouts);
   const backupLabel = formatDaysAgo(data.settings?.lastBackupAt);
+  const totalPlannedSets = exercises.reduce(
+    (sum, ex) =>
+      sum + (todayWorkout?.exerciseSets?.[ex.id] ?? ex.plannedSets ?? 3),
+    0
+  );
 
   function openPicker(mode) {
     setPickerMode(mode);
@@ -237,52 +242,11 @@ export function TodayScreen({
 
         <div className="hero-divider" />
 
-        <div className="hero-bottom">
-          <div className="hero-meta">
-            <button
-              type="button"
-              className="inline-action-button"
-              onClick={() => openPicker("change")}
-            >
-              <Icon name="swap" size={15} />
-              Change today&apos;s workout
-            </button>
-            {!isRestDay && !todaySkippedSession && !todayCompletedSession && (
-              <button
-                type="button"
-                className="inline-action-button skip-today-btn"
-                onClick={() => setConfirmSkip(true)}
-              >
-                <Icon name="skip" size={14} />
-                Skip today&apos;s workout
-              </button>
-            )}
-            {todayCompletedSession && (
-              <>
-                <button
-                  type="button"
-                  className="inline-action-button"
-                  onClick={onGoToHistory}
-                >
-                  <Icon name="history" size={14} />
-                  View in History
-                </button>
-                <button
-                  type="button"
-                  className="inline-action-button"
-                  onClick={() => onStartWorkout(todayWorkout.id)}
-                >
-                  <Icon name="plus" size={14} />
-                  Do again
-                </button>
-              </>
-            )}
-          </div>
-
+        <div className="hero-bottom organized">
           {todayCompletedSession ? (
             <button
               type="button"
-              className="secondary-button big-tap"
+              className="primary-button big-tap hero-primary-cta"
               onClick={() => onEditSession(todayCompletedSession)}
             >
               <Icon name="edit" size={16} />
@@ -291,7 +255,7 @@ export function TodayScreen({
           ) : todaySkippedSession ? (
             <button
               type="button"
-              className="secondary-button big-tap"
+              className="secondary-button big-tap hero-primary-cta"
               onClick={() => onUndoSkipToday(todaySkippedSession.id)}
             >
               Undo skip
@@ -299,7 +263,7 @@ export function TodayScreen({
           ) : activeSession && !isStaleActive ? (
             <button
               type="button"
-              className="primary-button big-tap"
+              className="primary-button big-tap hero-primary-cta"
               onClick={onResumeWorkout}
             >
               Resume workout
@@ -308,7 +272,7 @@ export function TodayScreen({
           ) : isRestDay ? (
             <button
               type="button"
-              className="secondary-button big-tap"
+              className="secondary-button big-tap hero-primary-cta"
               onClick={() => openPicker("train")}
             >
               Train anyway
@@ -317,7 +281,7 @@ export function TodayScreen({
           ) : (
             <button
               type="button"
-              className="primary-button big-tap"
+              className="primary-button big-tap hero-primary-cta"
               disabled={exercises.length === 0}
               onClick={() => onStartWorkout(todayWorkout.id)}
             >
@@ -325,6 +289,47 @@ export function TodayScreen({
               <Icon name="arrow" size={18} />
             </button>
           )}
+
+          <div className="hero-secondary-row">
+            <button
+              type="button"
+              className="hero-chip-action"
+              onClick={() => openPicker("change")}
+            >
+              <Icon name="swap" size={14} />
+              Change workout
+            </button>
+            {!isRestDay && !todaySkippedSession && !todayCompletedSession && (
+              <button
+                type="button"
+                className="hero-chip-action is-skip"
+                onClick={() => setConfirmSkip(true)}
+              >
+                <Icon name="skip" size={14} />
+                Skip today
+              </button>
+            )}
+            {todayCompletedSession && (
+              <>
+                <button
+                  type="button"
+                  className="hero-chip-action"
+                  onClick={onGoToHistory}
+                >
+                  <Icon name="history" size={14} />
+                  History
+                </button>
+                <button
+                  type="button"
+                  className="hero-chip-action"
+                  onClick={() => onStartWorkout(todayWorkout.id)}
+                >
+                  <Icon name="plus" size={14} />
+                  Do again
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </section>
 
@@ -333,7 +338,12 @@ export function TodayScreen({
           <div className="section-heading">
             <div>
               <p className="eyebrow">THE GAME PLAN</p>
-              <h2>Exercises</h2>
+              <h2>
+                {exercises.length} {exercises.length === 1 ? "exercise" : "exercises"}
+                {exercises.length > 0 && (
+                  <span className="heading-meta"> · {totalPlannedSets} sets</span>
+                )}
+              </h2>
             </div>
             <button
               type="button"
@@ -399,9 +409,10 @@ export function TodayScreen({
         </section>
       )}
 
-      <p className="backup-status-line">
-        Last backup: <strong>{backupLabel}</strong>
-      </p>
+      <div className="backup-footer-card">
+        <span className="muted">Last backup</span>
+        <strong>{backupLabel}</strong>
+      </div>
 
       {pickerOpen && (
         <div

@@ -22,9 +22,12 @@ function findMatchingHistoryId(lastPerformance, name) {
 }
 
 function scrollInputIntoView(element) {
-  window.setTimeout(() => {
-    element?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, 260);
+  if (!element) return;
+  const run = () => {
+    element.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  window.setTimeout(run, 120);
+  window.setTimeout(run, 340);
 }
 
 export function PlanScreen({ data, updateData, onLoadStarter }) {
@@ -1078,51 +1081,47 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
               )}
             </div>
 
-            <div className="picker-exercise-list">
-              {pickerExercises.map((exercise) => {
-                const alreadyAdded = usedExerciseIds.includes(exercise.id);
-                return (
+            {trimmedSearch.length > 0 && (
+              <div className="picker-exercise-list">
+                {pickerExercises.map((exercise) => {
+                  const alreadyAdded = usedExerciseIds.includes(exercise.id);
+                  return (
+                    <button
+                      key={exercise.id}
+                      type="button"
+                      disabled={alreadyAdded}
+                      className={`picker-ex-row ${alreadyAdded ? "is-added" : ""}`}
+                      onClick={() => addExerciseToWorkout(exercise.id)}
+                    >
+                      <span>{exercise.name}</span>
+                      {alreadyAdded ? (
+                        <span className="added-tag">
+                          <Icon name="check" size={13} /> Added
+                        </span>
+                      ) : (
+                        <span className="add-tag">
+                          <Icon name="plus" size={14} /> Add ({pickerSets})
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {!exactMatchExists && (
                   <button
-                    key={exercise.id}
                     type="button"
-                    disabled={alreadyAdded}
-                    className={`picker-ex-row ${alreadyAdded ? "is-added" : ""}`}
-                    onClick={() => addExerciseToWorkout(exercise.id)}
+                    className="picker-ex-row create-row"
+                    onClick={createAndAddExercise}
                   >
-                    <span>{exercise.name}</span>
-                    {alreadyAdded ? (
-                      <span className="added-tag">
-                        <Icon name="check" size={13} /> Added
-                      </span>
-                    ) : (
-                      <span className="add-tag">
-                        <Icon name="plus" size={14} /> Add ({pickerSets})
-                      </span>
-                    )}
+                    <span>
+                      Create &ldquo;{workoutSearch.trim()}&rdquo; &amp; add ({pickerSets}{" "}
+                      {pickerSets === 1 ? "set" : "sets"})
+                    </span>
+                    <Icon name="plus" size={16} />
                   </button>
-                );
-              })}
-
-              {pickerExercises.length === 0 && !trimmedSearch && (
-                <p className="muted editor-empty">
-                  No exercises in your library yet. Type a name above to create one.
-                </p>
-              )}
-
-              {trimmedSearch && !exactMatchExists && (
-                <button
-                  type="button"
-                  className="picker-ex-row create-row"
-                  onClick={createAndAddExercise}
-                >
-                  <span>
-                    Create &ldquo;{workoutSearch.trim()}&rdquo; &amp; add ({pickerSets}{" "}
-                    {pickerSets === 1 ? "set" : "sets"})
-                  </span>
-                  <Icon name="plus" size={16} />
-                </button>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
 
           <button

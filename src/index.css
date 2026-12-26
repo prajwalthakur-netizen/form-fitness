@@ -3,6 +3,7 @@
 
 :root {
   font-family: 'DM Sans', sans-serif;
+  color-scheme: dark;
   color: #f4f5f7;
   background: #0a0a0c;
   font-synthesis: none;
@@ -16,11 +17,22 @@
   --surface-raised: #1a1a21;
   --border: #262630;
   --text: #f4f5f7;
-  --muted: #8f95a3;
+  --muted: #949ba8;
   --accent: #60a5fa;
   --accent-soft: rgba(96, 165, 250, 0.14);
   --accent-text: #0b1220;
   --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.12);
+  --success-border: rgba(52, 211, 153, 0.45);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --danger-border: rgba(248, 113, 113, 0.45);
+  --danger-bg: #dc2626;
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --warning-border: rgba(251, 191, 36, 0.45);
+  --toggle-off: #2f323d;
+  --backdrop: rgba(0, 0, 0, 0.72);
 }
 
 * {
@@ -67,17 +79,30 @@ button:disabled {
   transition: background 180ms ease, color 180ms ease;
 }
 
+:root.light-theme,
 .app.light-theme {
+  color-scheme: light;
   --bg: #f6f8fb;
   --surface: #ffffff;
   --surface-raised: #eef4fc;
   --border: #d9e3f0;
   --text: #151c28;
-  --muted: #606e82;
+  --muted: #526075;
   --accent: #3b82f6;
   --accent-soft: #e0edff;
   --accent-text: #ffffff;
   --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.09);
+  --success-border: rgba(21, 128, 61, 0.38);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.08);
+  --danger-border: rgba(220, 38, 38, 0.35);
+  --danger-bg: #dc2626;
+  --warning: #b45309;
+  --warning-soft: rgba(180, 83, 9, 0.1);
+  --warning-border: rgba(180, 83, 9, 0.35);
+  --toggle-off: #cbd5e1;
+  --backdrop: rgba(15, 23, 42, 0.42);
 }
 
 .topbar {
@@ -594,7 +619,7 @@ body.keyboard-open .bottom-nav {
   padding: 3px;
   border: 0;
   border-radius: 30px;
-  background: #3a3a3a;
+  background: var(--toggle-off);
   transition: background 160ms ease;
 }
 
@@ -765,7 +790,7 @@ body.keyboard-open .bottom-nav {
 }
 
 .remove-exercise-button {
-  color: #ef8585 !important;
+  color: var(--danger) !important;
 }
 
 .add-exercise-row {
@@ -902,12 +927,12 @@ body.keyboard-open .bottom-nav {
 }
 
 .danger-text {
-  color: #ef8585 !important;
-  border-color: rgba(239, 133, 133, 0.35) !important;
+  color: var(--danger) !important;
+  border-color: var(--danger-border) !important;
 }
 
 .danger-button {
-  background: #e25858 !important;
+  background: var(--danger-bg) !important;
   color: #ffffff !important;
 }
 
@@ -919,7 +944,7 @@ body.keyboard-open .bottom-nav {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--backdrop);
   animation: fadeIn 180ms ease both;
 }
 
@@ -1134,9 +1159,9 @@ body.keyboard-open .bottom-nav {
   margin: 0 0 14px;
   padding: 11px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(239, 133, 133, 0.5);
-  background: rgba(239, 133, 133, 0.08);
-  color: #ef8585;
+  border: 1px solid var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 13px;
 }
 
@@ -1157,11 +1182,7 @@ body.keyboard-open .bottom-nav {
 
 .set-card.is-saved {
   border-color: var(--success);
-  background: rgba(182, 239, 131, 0.06);
-}
-
-.light-theme .set-card.is-saved {
-  background: rgba(50, 110, 38, 0.07);
+  background: var(--success-soft);
 }
 
 .set-card.is-skipped {
@@ -1434,7 +1455,7 @@ body.keyboard-open .bottom-nav {
 }
 
 .settings-status.is-error {
-  color: #ef8585;
+  color: var(--danger);
 }
 
 /* Animations */
@@ -1567,21 +1588,17 @@ body.keyboard-open .bottom-nav {
   margin-bottom: 14px;
   border-radius: 12px;
   border: 1px solid var(--success);
-  background: rgba(182, 239, 131, 0.08);
+  background: var(--success-soft);
   color: var(--success);
   font-size: 13px;
   font-weight: 600;
   animation: appear 180ms ease both;
 }
 
-.light-theme .inline-toast {
-  background: rgba(50, 110, 38, 0.08);
-}
-
 .inline-toast.is-error {
-  border-color: rgba(239, 133, 133, 0.5);
-  background: rgba(239, 133, 133, 0.08);
-  color: #ef8585;
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .plan-card {
@@ -1805,7 +1822,7 @@ body.keyboard-open .bottom-nav {
 
 .jump-pill.done {
   border-color: var(--success);
-  background: rgba(182, 239, 131, 0.14);
+  background: var(--success-soft);
   color: var(--success);
 }
 
@@ -1861,6 +1878,9 @@ body.keyboard-open .bottom-nav {
 }
 
 .search-box {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1871,8 +1891,8 @@ body.keyboard-open .bottom-nav {
   border-radius: 12px;
   background: var(--bg);
   color: var(--muted);
-  scroll-margin-top: 24px;
-  scroll-margin-bottom: 24px;
+  scroll-margin-top: 16px;
+  scroll-margin-bottom: 16px;
 }
 
 .search-box:focus-within {
@@ -2038,27 +2058,6 @@ body.keyboard-open .bottom-nav {
   flex-shrink: 0;
 }
 
-/* Match translucent success tones to new palette */
-.set-card.is-saved {
-  background: rgba(52, 211, 153, 0.08);
-}
-
-.light-theme .set-card.is-saved {
-  background: rgba(21, 128, 61, 0.07);
-}
-
-.inline-toast {
-  background: rgba(52, 211, 153, 0.09);
-}
-
-.light-theme .inline-toast {
-  background: rgba(21, 128, 61, 0.08);
-}
-
-.jump-pill.done {
-  background: rgba(52, 211, 153, 0.14);
-}
-
 /* === Kg / Plates Unit Toggle & Previous Performance Card === */
 
 .live-exercise-title-row {
@@ -2159,20 +2158,21 @@ body.keyboard-open .bottom-nav {
 /* === Skip Today's Workout & History Skipped State === */
 
 .skip-today-btn {
-  color: #f59e0b;
+  color: var(--warning);
 }
 
 .skip-today-btn:hover,
 .skip-today-btn:active {
-  color: #fbbf24;
+  color: var(--warning);
+  opacity: 0.85;
 }
 
 .status-dot.skipped-dot {
-  background: #f59e0b;
+  background: var(--warning);
 }
 
 .hero-card.is-skipped-card {
-  border-color: rgba(245, 158, 11, 0.45);
+  border-color: var(--warning-border);
 }
 
 .history-title-line {
@@ -2186,8 +2186,8 @@ body.keyboard-open .bottom-nav {
   align-items: center;
   padding: 2px 7px;
   border-radius: 99px;
-  background: rgba(245, 158, 11, 0.14);
-  color: #f59e0b;
+  background: var(--warning-soft);
+  color: var(--warning);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.7px;
@@ -2204,11 +2204,7 @@ body.keyboard-open .bottom-nav {
 }
 
 .hero-card.is-completed-card {
-  border-color: rgba(52, 211, 153, 0.45);
-}
-
-.light-theme .hero-card.is-completed-card {
-  border-color: rgba(21, 128, 61, 0.35);
+  border-color: var(--success-border);
 }
 
 .history-detail-meta {
@@ -2234,4 +2230,112 @@ body.keyboard-open .bottom-nav {
 
 .starter-banner .resume-banner-actions > button {
   flex: 1 1 150px;
+}
+
+/* === Keyboard Search Room & Organized Home Layout === */
+
+body.keyboard-open .main-content {
+  padding-bottom: 48px;
+}
+
+.hero-bottom.organized {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding-top: 18px;
+}
+
+.hero-primary-cta {
+  width: 100%;
+  font-size: 14px;
+}
+
+.hero-secondary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hero-chip-action {
+  flex: 1 1 0;
+  min-width: 120px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.hero-chip-action:active {
+  transform: scale(0.97);
+}
+
+.hero-chip-action.is-skip {
+  color: var(--warning);
+  border-color: var(--warning-border);
+}
+
+.heading-meta {
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.backup-footer-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.backup-footer-card .muted {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* History session deviation tags */
+.history-exercise-card.is-skipped-ex {
+  border-style: dashed;
+  opacity: 0.85;
+}
+
+.history-meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.history-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.history-tag.is-skipped {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.history-tag.is-added {
+  background: var(--accent-soft);
+  color: var(--accent);
 }

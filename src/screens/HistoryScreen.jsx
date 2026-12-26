@@ -80,34 +80,68 @@ export function HistoryScreen({ sessions, onEditSession, onDeleteSession }) {
             </div>
 
             <div className="history-detail-list">
-              {logs.map((log) => (
-                <article className="history-exercise-card" key={log.exerciseId}>
-                  <div className="history-exercise-head">
-                    <h3>{log.name}</h3>
-                    <span className="muted">
-                      {log.sets.length} {log.sets.length === 1 ? "set" : "sets"}
-                    </span>
-                  </div>
+              {logs.map((log) => {
+                const isExSkipped = Boolean(log.skipped) && log.sets.length === 0;
+                const skippedCount = log.skippedSets ?? 0;
+                const addedCount = log.addedSets ?? 0;
+                const hasMeta = isExSkipped || skippedCount > 0 || addedCount > 0;
 
-                  <div className="history-sets-list">
-                    {log.sets.map((set, idx) => (
-                      <div className="history-set-row" key={`${log.exerciseId}-${idx}`}>
-                        <span className="muted">Set {idx + 1}</span>
-                        <strong>
-                          {formatWeight(set.weight)} {log.unit === "plates" ? "plates" : "kg"} × {set.reps}
-                        </strong>
-                      </div>
-                    ))}
-                  </div>
-
-                  {log.note && (
-                    <div className="history-note-box">
-                      <Icon name="note" size={14} />
-                      <span>{log.note}</span>
+                return (
+                  <article
+                    className={`history-exercise-card ${isExSkipped ? "is-skipped-ex" : ""}`}
+                    key={log.exerciseId}
+                  >
+                    <div className="history-exercise-head">
+                      <h3>{log.name}</h3>
+                      <span className="muted">
+                        {isExSkipped
+                          ? "Skipped"
+                          : log.plannedSets
+                          ? `${log.sets.length}/${log.plannedSets} sets`
+                          : `${log.sets.length} ${log.sets.length === 1 ? "set" : "sets"}`}
+                      </span>
                     </div>
-                  )}
-                </article>
-              ))}
+
+                    {hasMeta && (
+                      <div className="history-meta-tags">
+                        {isExSkipped && (
+                          <span className="history-tag is-skipped">Skipped exercise</span>
+                        )}
+                        {!isExSkipped && addedCount > 0 && (
+                          <span className="history-tag is-added">
+                            +{addedCount} extra {addedCount === 1 ? "set" : "sets"}
+                          </span>
+                        )}
+                        {!isExSkipped && skippedCount > 0 && (
+                          <span className="history-tag is-skipped">
+                            {skippedCount} {skippedCount === 1 ? "set" : "sets"} skipped
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {log.sets.length > 0 && (
+                      <div className="history-sets-list">
+                        {log.sets.map((set, idx) => (
+                          <div className="history-set-row" key={`${log.exerciseId}-${idx}`}>
+                            <span className="muted">Set {idx + 1}</span>
+                            <strong>
+                              {formatWeight(set.weight)} {log.unit === "plates" ? "plates" : "kg"} × {set.reps}
+                            </strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {log.note && (
+                      <div className="history-note-box">
+                        <Icon name="note" size={14} />
+                        <span>{log.note}</span>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           </>
         )}

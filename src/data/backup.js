@@ -1,4 +1,3 @@
-
 import { DATA_VERSION } from "./defaults";
 import { getLocalDateKey } from "../utils/date";
 
@@ -11,6 +10,18 @@ export function createBackup(data) {
   };
 }
 
+export function getBackupFilename() {
+  return `form-fitness-backup-${getLocalDateKey()}.json`;
+}
+
+export function isNativeBackupAvailable() {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.FormNative?.exportBackup === "function" &&
+    typeof window.FormNative?.importBackup === "function"
+  );
+}
+
 export function downloadBackup(data) {
   const backup = createBackup(data);
   const blob = new Blob([JSON.stringify(backup, null, 2)], {
@@ -21,7 +32,7 @@ export function downloadBackup(data) {
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = `form-fitness-backup-${getLocalDateKey()}.json`;
+  link.download = getBackupFilename();
 
   document.body.appendChild(link);
   link.click();
@@ -30,12 +41,7 @@ export function downloadBackup(data) {
   URL.revokeObjectURL(url);
 }
 
-export async function readBackupFile(file) {
-  if (!file) {
-    throw new Error("No backup file was selected.");
-  }
-
-  const text = await file.text();
+export function parseBackupText(text) {
   let backup;
 
   try {
@@ -63,4 +69,13 @@ export async function readBackupFile(file) {
   }
 
   return data;
+}
+
+export async function readBackupFile(file) {
+  if (!file) {
+    throw new Error("No backup file was selected.");
+  }
+
+  const text = await file.text();
+  return parseBackupText(text);
 }
