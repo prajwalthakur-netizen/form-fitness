@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Icon, BrandLogo } from "./components/Icons.jsx";
+import { Icon } from "./components/Icons.jsx";
 import { createStarterSplitData } from "./data/defaults.js";
 import { getLatestExercisePerformance, cleanupExpiredSessions } from "./data/history.js";
 import { HistoryScreen } from "./screens/HistoryScreen.jsx";
@@ -147,7 +147,6 @@ function App() {
     date: getLocalDateKey(),
     workoutId: undefined,
   });
-  const [headerHidden, setHeaderHidden] = useState(false);
 
   const todayIndex = getWeekdayIndex(getDateFromKey(todayKey));
 
@@ -496,89 +495,11 @@ function App() {
   }
 
   const showLive = inLiveWorkout && data.activeSession;
-  const showTopbar = !showLive && !settingsOpen && activeTab === "Today";
-
-  // Auto-hide top header on scroll down, reveal on scroll up
-  useEffect(() => {
-    if (!showTopbar) return undefined;
-
-    let lastY = window.scrollY;
-    let ticking = false;
-
-    function updateHeader() {
-      const currentY = Math.max(0, window.scrollY);
-      const delta = currentY - lastY;
-
-      if (currentY <= 24) {
-        setHeaderHidden(false);
-        lastY = currentY;
-      } else if (delta > 8 && currentY > 72) {
-        setHeaderHidden(true);
-        lastY = currentY;
-      } else if (delta < -6) {
-        setHeaderHidden(false);
-        lastY = currentY;
-      }
-
-      ticking = false;
-    }
-
-    function onScroll() {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updateHeader);
-      }
-    }
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [showTopbar, activeTab]);
 
   return (
     <div className="app">
-      {showTopbar && (
-        <header className={`topbar ${headerHidden ? "is-hidden" : ""}`}>
-          <div className="topbar-inner">
-            <button
-              type="button"
-              className="brand"
-              onClick={() => {
-                setActiveTab("Today");
-                setSettingsOpen(false);
-                setInLiveWorkout(false);
-                setHeaderHidden(false);
-              }}
-              aria-label="Go to Today"
-            >
-              <span className="brand-mark brand-logo-wrap">
-                <BrandLogo size={24} />
-              </span>
-              <span>
-                FORM<span className="brand-dot">.</span>
-              </span>
-            </button>
-
-            <div className="topbar-actions">
-              <button
-                type="button"
-                className="icon-button"
-                onClick={() => {
-                  setSettingsOpen(true);
-                  setHeaderHidden(false);
-                }}
-                aria-label="Settings"
-              >
-                <Icon name="settings" size={20} />
-              </button>
-            </div>
-          </div>
-        </header>
-      )}
-
       <main
-        className={`main-content ${showLive ? "live-main" : ""} ${
-          !showTopbar && !showLive ? "no-topbar" : ""
-        }`}
+        className={`main-content ${showLive ? "live-main" : ""}`}
         key={showLive ? "live" : settingsOpen ? "settings" : activeTab}
       >
         {showLive ? (
@@ -633,26 +554,40 @@ function App() {
         )}
       </main>
 
-      {!settingsOpen && !showLive && (
+      {!showLive && (
         <nav className="bottom-nav" aria-label="Main navigation">
           {[
             { label: "Today", icon: "today" },
             { label: "History", icon: "history" },
             { label: "Plan", icon: "plan" },
-          ].map((item) => (
-            <button
-              type="button"
-              key={item.label}
-              className={`nav-item ${activeTab === item.label ? "active" : ""}`}
-              onClick={() => {
-                setActiveTab(item.label);
-                setHeaderHidden(false);
-              }}
-            >
-              <Icon name={item.icon} size={21} />
-              <span>{item.label}</span>
-            </button>
-          ))}
+            { label: "Settings", icon: "settings" },
+          ].map((item) => {
+            const isActive =
+              item.label === "Settings"
+                ? settingsOpen
+                : !settingsOpen && activeTab === item.label;
+
+            return (
+              <button
+                type="button"
+                key={item.label}
+                className={`nav-item ${isActive ? "active" : ""}`}
+                aria-label={item.label}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => {
+                  if (item.label === "Settings") {
+                    setSettingsOpen(true);
+                  } else {
+                    setSettingsOpen(false);
+                    setActiveTab(item.label);
+                  }
+                }}
+              >
+                <Icon name={item.icon} size={20} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
       )}
     </div>
