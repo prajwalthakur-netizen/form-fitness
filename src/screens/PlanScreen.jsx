@@ -1122,11 +1122,6 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     );
   }
 
-  function startRenameExercise(exercise) {
-    setEditingExerciseId(exercise.id);
-    setEditingExerciseName(exercise.name);
-  }
-
   function saveRenameExercise(exerciseId) {
     const trimmed = editingExerciseName.trim();
     if (!trimmed) {
@@ -1414,13 +1409,6 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
                             </div>
 
                             <div className="plan-ex-buttons">
-                              <button
-                                type="button"
-                                aria-label={`Rename ${exercise.name}`}
-                                onClick={() => startRenameExercise(exercise)}
-                              >
-                                <Icon name="edit" size={16} />
-                              </button>
                               <button
                                 type="button"
                                 aria-label={`Move ${exercise.name} up`}
