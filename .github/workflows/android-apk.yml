@@ -1,4 +1,4 @@
-name: Build FORM Fitness Debug APK
+name: Build FORM Fitness Release APK
 
 on:
   workflow_dispatch:
@@ -19,14 +19,54 @@ permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
-    name: Build Android debug APK
+  build-release-apk:
+    name: Build signed Android release APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Verify signing secrets are configured
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$ANDROID_KEYSTORE_BASE64" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -z "$ANDROID_KEYSTORE_PASSWORD" ] && missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -z "$ANDROID_KEY_ALIAS" ] && missing="$missing ANDROID_KEY_ALIAS"
+          [ -z "$ANDROID_KEY_PASSWORD" ] && missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required GitHub Actions secrets:$missing"
+            echo "Configure them in Repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Decode persistent signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/form-fitness-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "::error::Decoded keystore file is empty. Verify ANDROID_KEYSTORE_BASE64."
+            exit 1
+          fi
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Compute auto-incrementing version
+        run: |
+          # Strictly increases on every push and manual workflow_dispatch run.
+          # Offset by +1 so the very first release build starts above legacy versionCode 1.
+          VERSION_CODE=$((1 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.0.${VERSION_CODE}"
+          echo "ANDROID_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "Building com.prajwal.formfitness versionCode=$VERSION_CODE versionName=$VERSION_NAME"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -59,16 +99,39 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Upload debug APK
+      - name: Verify APK signature and version metadata
+        run: |
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::Expected signed release APK not found at $APK_PATH"
+            exit 1
+          fi
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          echo "=== APK Signature Verification ==="
+          "$APKSIGNER" verify --print-certs "$APK_PATH"
+          echo "=== APK Package Metadata ==="
+          "$AAPT2" dump badging "$APK_PATH" | head -n 3
+
+      - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: form-fitness-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: form-fitness-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Remove temporary keystore
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/form-fitness-release.jks"
