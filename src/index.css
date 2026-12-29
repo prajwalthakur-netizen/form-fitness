@@ -4,35 +4,35 @@
 :root {
   font-family: 'DM Sans', sans-serif;
   color-scheme: dark;
-  color: #f4f5f7;
-  background: #0a0a0c;
+  color: #F4F5F7;
+  background: #181A1D;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
   font-weight: 400;
-  --bg: #0a0a0c;
-  --surface: #121216;
-  --surface-raised: #1a1a21;
-  --border: #262630;
-  --text: #f4f5f7;
-  --muted: #949ba8;
-  --accent: #60a5fa;
-  --accent-soft: rgba(96, 165, 250, 0.14);
-  --accent-text: #0b1220;
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.12);
-  --success-border: rgba(52, 211, 153, 0.45);
+  --bg: #181A1D;
+  --surface: #22252A;
+  --surface-raised: #2B2F35;
+  --border: #3A3F46;
+  --text: #F4F5F7;
+  --muted: #A7ADB7;
+  --accent: #60A5FA;
+  --accent-soft: rgba(96, 165, 250, 0.18);
+  --accent-text: #0f172a;
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.14);
+  --success-border: rgba(74, 222, 128, 0.45);
   --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.12);
+  --danger-soft: rgba(248, 113, 113, 0.15);
   --danger-border: rgba(248, 113, 113, 0.45);
   --danger-bg: #dc2626;
   --warning: #fbbf24;
-  --warning-soft: rgba(251, 191, 36, 0.14);
+  --warning-soft: rgba(251, 191, 36, 0.16);
   --warning-border: rgba(251, 191, 36, 0.45);
-  --toggle-off: #2f323d;
-  --backdrop: rgba(0, 0, 0, 0.72);
+  --toggle-off: #4A5059;
+  --backdrop: rgba(12, 14, 17, 0.66);
 }
 
 * {
@@ -2407,21 +2407,21 @@ body.keyboard-open .main-content {
 
 .lg-glass-material {
   --lg-edge-light: rgba(255, 255, 255, 0.85);
-  --lg-shadow: rgba(0, 0, 0, 0.55);
+  --lg-shadow: rgba(10, 12, 16, 0.5);
   background:
     linear-gradient(
       155deg,
-      rgba(255, 255, 255, 0.08),
-      transparent 42%
+      rgba(255, 255, 255, 0.1),
+      transparent 44%
     ),
-    rgba(18, 18, 22, 0.78);
+    rgba(34, 37, 42, 0.86);
   -webkit-backdrop-filter: blur(24px) saturate(1.5);
   backdrop-filter: blur(24px) saturate(1.5);
   box-shadow:
     inset 0 0 0 0.75px rgba(255, 255, 255, 0.14),
-    inset 0 1px 1px rgba(255, 255, 255, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
     inset 0 -1px 1px rgba(255, 255, 255, 0.08),
-    inset 0 8px 14px -8px rgba(255, 255, 255, 0.12),
+    inset 0 8px 14px -8px rgba(255, 255, 255, 0.11),
     0 20px 44px -18px var(--lg-shadow);
 }
 

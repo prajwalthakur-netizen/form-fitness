@@ -172,7 +172,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void applySystemBarColors(boolean isLightTheme) {
-        int bgColor = isLightTheme ? Color.parseColor("#F6F8FB") : Color.parseColor("#0A0A0C");
+        int bgColor = isLightTheme ? Color.parseColor("#F6F8FB") : Color.parseColor("#181A1D");
         if (contentView != null) {
             contentView.setBackgroundColor(bgColor);
         }

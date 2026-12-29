@@ -209,7 +209,7 @@ function App() {
     document.documentElement.classList.toggle("light-theme", lightTheme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", lightTheme ? "#f6f8fb" : "#0a0a0c");
+      meta.setAttribute("content", lightTheme ? "#f6f8fb" : "#181A1D");
     }
     if (typeof window !== "undefined" && window.FormNative?.setTheme) {
       window.FormNative.setTheme(lightTheme);
