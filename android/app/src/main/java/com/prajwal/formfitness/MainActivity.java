@@ -4,8 +4,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
@@ -68,6 +71,20 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
+        Window window = getWindow();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams lp = window.getAttributes();
+            lp.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(lp);
+        }
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setNavigationBarContrastEnforced(false);
+            window.setStatusBarContrastEnforced(false);
+        }
+
         contentView = findViewById(android.R.id.content);
         applySystemBarColors(false);
 
@@ -79,11 +96,23 @@ public class MainActivity extends BridgeActivity {
             Insets imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
             boolean imeVisible = windowInsets.isVisible(WindowInsetsCompat.Type.ime());
 
-            int bottomPadding = Math.max(sysInsets.bottom, imeInsets.bottom);
-            view.setPadding(sysInsets.left, sysInsets.top, sysInsets.right, bottomPadding);
+            // Extend WebView edge-to-edge behind status bar, notch & gesture bar.
+            // Only apply bottom padding for the IME keyboard when visible.
+            view.setPadding(0, 0, 0, imeVisible ? imeInsets.bottom : 0);
 
             if (bridge != null && bridge.getWebView() != null) {
-                final String js = "document.body.classList.toggle('keyboard-open', " + imeVisible + ");";
+                float density = getResources().getDisplayMetrics().density;
+                int topPx = Math.round(sysInsets.top / density);
+                int rightPx = Math.round(sysInsets.right / density);
+                int bottomPx = imeVisible ? 0 : Math.round(sysInsets.bottom / density);
+                int leftPx = Math.round(sysInsets.left / density);
+
+                final String js =
+                    "document.documentElement.style.setProperty('--safe-top','" + topPx + "px');"
+                    + "document.documentElement.style.setProperty('--safe-right','" + rightPx + "px');"
+                    + "document.documentElement.style.setProperty('--safe-bottom','" + bottomPx + "px');"
+                    + "document.documentElement.style.setProperty('--safe-left','" + leftPx + "px');"
+                    + "document.body.classList.toggle('keyboard-open', " + imeVisible + ");";
                 bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript(js, null));
             }
 
