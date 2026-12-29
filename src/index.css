@@ -4317,7 +4317,7 @@ select {
 }
 
 .nav-item span {
-  display: none;
+  display: inline;
 }
 
 .nav-item.active {
@@ -4588,4 +4588,315 @@ select {
   top: calc(14px + var(--inset-top));
   left: calc(14px + var(--inset-left));
   right: calc(14px + var(--inset-right));
+}
+
+/* ==========================================================================
+   Shared-Layout Sliding Pill Bottom Navigation & Icon Micro-Animations
+   Zero layout reflow — pure GPU transform & opacity at 60/120 FPS.
+   ========================================================================== */
+
+/* Restore exact previous capsule layout (compact icons + expanded active pill) */
+.bottom-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px;
+  gap: 6px;
+  max-width: 400px;
+}
+
+/* Single shared sliding indicator driven by measured offsetLeft/width */
+.nav-active-pill {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 0;
+  border-radius: 999px;
+  background: var(--nav-active-bg);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    0 8px 18px -8px rgba(4, 18, 19, 0.48);
+  pointer-events: none;
+  z-index: 0;
+  transform: translate3d(6px, 0, 0);
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, width;
+}
+
+.nav-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 48px;
+  min-height: 48px;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--nav-inactive-ink);
+  transition: color 240ms ease, transform 160ms ease;
+}
+
+.nav-item:active {
+  transform: scale(0.92);
+}
+
+.nav-item.active {
+  flex: 1 1 auto;
+  padding: 0 16px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--nav-active-ink);
+  font-weight: 700;
+}
+
+.nav-item .nav-icon-wrap {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transform-origin: center;
+  transition: transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nav-item .nav-label {
+  display: none !important;
+}
+
+.nav-item.active .nav-label {
+  display: inline !important;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 1;
+  animation: navLabelIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes navLabelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-4px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Subtle per-tab icon activation animations (restrained, no infinite shake) */
+.nav-item.nav-item-today.active .nav-icon-wrap {
+  animation: navTodayPop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.nav-item.nav-item-history.active .nav-icon-wrap {
+  animation: navHistoryTick 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nav-item.nav-item-plan.active .nav-icon-wrap {
+  animation: navPlanTilt 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.nav-item.nav-item-settings.active .nav-icon-wrap {
+  animation: navSettingsTurn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes navTodayPop {
+  0% {
+    transform: scale(0.92) translate3d(0, 1px, 0);
+  }
+  55% {
+    transform: scale(1.13) translate3d(0, -1.5px, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes navHistoryTick {
+  0% {
+    transform: scale(0.95) rotate(-24deg);
+  }
+  60% {
+    transform: scale(1.1) rotate(5deg);
+  }
+  100% {
+    transform: scale(1.05) rotate(0deg);
+  }
+}
+
+@keyframes navPlanTilt {
+  0% {
+    transform: scale(0.94) rotate(-8deg);
+  }
+  55% {
+    transform: scale(1.11) rotate(4deg);
+  }
+  100% {
+    transform: scale(1.05) rotate(0deg);
+  }
+}
+
+@keyframes navSettingsTurn {
+  0% {
+    transform: scale(0.95) rotate(0deg);
+  }
+  100% {
+    transform: scale(1.06) rotate(60deg);
+  }
+}
+
+/* Lighter screen transition without lingering will-change overhead */
+.main-content {
+  will-change: auto;
+  animation: appearFast 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-active-pill,
+  .nav-item,
+  .nav-item .nav-label,
+  .nav-icon-wrap {
+    transition: none !important;
+  }
+  .nav-item.active .nav-icon-wrap {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   Unified App-Wide View, Sliding Tab & Edit Animations (60/120 FPS GPU)
+   Matches the bottom navigation's smooth spring easing everywhere.
+   ========================================================================== */
+
+/* Shared sliding pill for Plan segmented tabs (Weekly Plan | Add Exercises) */
+.segmented-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 5px;
+}
+
+.seg-active-pill {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / 2);
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.36),
+    0 6px 16px -8px rgba(6, 28, 29, 0.6);
+  pointer-events: none;
+  z-index: 0;
+  transform: translate3d(calc(var(--seg-active-index, 0) * 100%), 0, 0);
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.segmented-tab {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: color 260ms ease, transform 160ms ease;
+}
+
+.segmented-tab:active {
+  transform: scale(0.96);
+}
+
+.segmented-tab.active {
+  color: var(--accent-text);
+}
+
+/* Unified smooth entrance for every page, sub-view & exercise transition */
+.view-enter {
+  animation: unifiedViewIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes unifiedViewIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Unified reveal animation when clicking any Edit / Rename / Create control */
+.rename-card-body,
+.cat-rename-row,
+.cat-create-box,
+.inline-create-form,
+.set-input-grid {
+  animation: unifiedEditIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cat-card-body {
+  animation: unifiedViewIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes unifiedEditIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Crisp tactile response on every Edit button across the app */
+.plan-edit-pill,
+.edit-plan-link,
+.history-edit-btn,
+.cat-manage-btn,
+.saved-chip-btn {
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 180ms ease,
+    background-color 220ms ease;
+}
+
+.plan-edit-pill:active,
+.edit-plan-link:active,
+.history-edit-btn:active,
+.cat-manage-btn:active,
+.saved-chip-btn:active {
+  transform: scale(0.94);
+}
+
+/* Respect reduced motion cleanly */
+@media (prefers-reduced-motion: reduce) {
+  .seg-active-pill,
+  .segmented-tab,
+  .plan-edit-pill,
+  .edit-plan-link,
+  .history-edit-btn,
+  .cat-manage-btn,
+  .saved-chip-btn {
+    transition: none !important;
+  }
+  .view-enter,
+  .rename-card-body,
+  .cat-rename-row,
+  .cat-create-box,
+  .inline-create-form,
+  .set-input-grid,
+  .cat-card-body {
+    animation: none !important;
+  }
 }

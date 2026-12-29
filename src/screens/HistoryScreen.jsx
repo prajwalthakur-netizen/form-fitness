@@ -32,7 +32,7 @@ export function HistoryScreen({ sessions, onEditSession, onDeleteSession }) {
       : formatDuration(selectedSession.startedAt, selectedSession.finishedAt);
 
     return (
-      <section className="screen">
+      <section className="screen view-enter" key={`history-detail-${selectedSession.id}`}>
         <button
           type="button"
           className="back-button"
@@ -190,7 +190,7 @@ export function HistoryScreen({ sessions, onEditSession, onDeleteSession }) {
   }
 
   return (
-    <section className="screen">
+    <section className="screen view-enter" key="history-list">
       <p className="eyebrow">LAST 21 DAYS</p>
       <h1>
         History<span className="brand-dot">.</span>

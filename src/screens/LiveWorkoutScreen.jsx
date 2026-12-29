@@ -317,6 +317,7 @@ export function LiveWorkoutScreen({
         </div>
       )}
 
+      <div className="live-exercise-stage view-enter" key={currentExercise.exerciseId}>
       <div className="live-exercise-header">
         <div className="live-exercise-title-row">
           <h1 className={currentExercise.skipped ? "skipped-title" : ""}>
@@ -523,6 +524,8 @@ export function LiveWorkoutScreen({
             </div>
           );
         })}
+      </div>
+
       </div>
 
       <div className="live-tools-row">

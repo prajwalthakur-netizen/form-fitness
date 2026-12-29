@@ -355,9 +355,15 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     showNotice(`Deleted "${target?.name || "Exercise"}" from library.`);
   }
 
-  // ---- Top segmented switcher (hidden inside day drill-in) ----
+  // ---- Top segmented switcher with shared sliding pill ----
   const sectionTabs = (
-    <div className="segmented-tabs" role="tablist" aria-label="Plan sections">
+    <div
+      className="segmented-tabs"
+      role="tablist"
+      aria-label="Plan sections"
+      style={{ "--seg-active-index": section === "exercises" ? 1 : 0 }}
+    >
+      <span className="seg-active-pill" aria-hidden="true" />
       <button
         type="button"
         role="tab"
@@ -400,7 +406,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
         : "all";
 
     return (
-      <section className="screen">
+      <section className="screen view-enter" key="plan-exercises">
         <p className="eyebrow">EXERCISE LIBRARY</p>
         <h1>
           Plan<span className="brand-dot">.</span>
@@ -878,7 +884,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
   // ---- SECTION: Weekly Plan Overview ----
   if (editingDay === null) {
     return (
-      <section className="screen">
+      <section className="screen view-enter" key="plan-overview">
         <p className="eyebrow">WEEKLY SCHEDULE</p>
         <h1>
           Plan<span className="brand-dot">.</span>
@@ -1220,7 +1226,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
   }
 
   return (
-    <section className="screen">
+    <section className="screen view-enter" key={`plan-day-${editingDay}`}>
       <button type="button" className="back-button" onClick={closeDayEditor}>
         <Icon name="back" size={19} /> All days
       </button>

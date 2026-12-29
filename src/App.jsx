@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./components/Icons.jsx";
 import { createStarterSplitData } from "./data/defaults.js";
 import { getLatestExercisePerformance, cleanupExpiredSessions } from "./data/history.js";
@@ -147,6 +147,9 @@ function App() {
     date: getLocalDateKey(),
     workoutId: undefined,
   });
+
+  const navRef = useRef(null);
+  const pillRef = useRef(null);
 
   const todayIndex = getWeekdayIndex(getDateFromKey(todayKey));
 
@@ -495,6 +498,27 @@ function App() {
   }
 
   const showLive = inLiveWorkout && data.activeSession;
+  const activeNavKey = settingsOpen ? "Settings" : activeTab;
+
+  // Measure active tab and slide the shared pill via GPU transform (layoutId-style)
+  useLayoutEffect(() => {
+    if (showLive) return undefined;
+
+    function syncPill() {
+      const nav = navRef.current;
+      const pill = pillRef.current;
+      if (!nav || !pill) return;
+      const activeBtn = nav.querySelector(".nav-item.active");
+      if (!activeBtn) return;
+
+      pill.style.width = `${activeBtn.offsetWidth}px`;
+      pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
+    }
+
+    syncPill();
+    window.addEventListener("resize", syncPill);
+    return () => window.removeEventListener("resize", syncPill);
+  }, [activeNavKey, showLive]);
 
   return (
     <div className="app">
@@ -554,42 +578,53 @@ function App() {
         )}
       </main>
 
-      {!showLive && (
-        <nav className="bottom-nav" aria-label="Main navigation">
-          {[
-            { label: "Today", icon: "today" },
-            { label: "History", icon: "history" },
-            { label: "Plan", icon: "plan" },
-            { label: "Settings", icon: "settings" },
-          ].map((item) => {
-            const isActive =
-              item.label === "Settings"
-                ? settingsOpen
-                : !settingsOpen && activeTab === item.label;
+      {!showLive && (() => {
+        const navItems = [
+          { label: "Today", icon: "today" },
+          { label: "History", icon: "history" },
+          { label: "Plan", icon: "plan" },
+          { label: "Settings", icon: "settings" },
+        ];
+        const activeNavIndex = settingsOpen
+          ? 3
+          : Math.max(0, navItems.findIndex((i) => i.label === activeTab));
 
-            return (
-              <button
-                type="button"
-                key={item.label}
-                className={`nav-item ${isActive ? "active" : ""}`}
-                aria-label={item.label}
-                aria-current={isActive ? "page" : undefined}
-                onClick={() => {
-                  if (item.label === "Settings") {
-                    setSettingsOpen(true);
-                  } else {
-                    setSettingsOpen(false);
-                    setActiveTab(item.label);
-                  }
-                }}
-              >
-                <Icon name={item.icon} size={20} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      )}
+        return (
+          <nav
+            ref={navRef}
+            className="bottom-nav"
+            aria-label="Main navigation"
+          >
+            <span ref={pillRef} className="nav-active-pill" aria-hidden="true" />
+            {navItems.map((item, idx) => {
+              const isActive = idx === activeNavIndex;
+
+              return (
+                <button
+                  type="button"
+                  key={item.label}
+                  className={`nav-item nav-item-${item.icon} ${isActive ? "active" : ""}`}
+                  aria-label={item.label}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => {
+                    if (item.label === "Settings") {
+                      setSettingsOpen(true);
+                    } else {
+                      setSettingsOpen(false);
+                      setActiveTab(item.label);
+                    }
+                  }}
+                >
+                  <span className="nav-icon-wrap" aria-hidden="true">
+                    <Icon name={item.icon} size={20} />
+                  </span>
+                  <span className="nav-label">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        );
+      })()}
     </div>
   );
 }
