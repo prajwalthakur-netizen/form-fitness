@@ -31,6 +31,7 @@ public class MainActivity extends BridgeActivity {
 
     private View contentView;
     private String pendingExportJson;
+    private String lastInsetKey = "";
 
     private ActivityResultLauncher<Intent> exportLauncher;
     private ActivityResultLauncher<Intent> importLauncher;
@@ -107,13 +108,17 @@ public class MainActivity extends BridgeActivity {
                 int bottomPx = imeVisible ? 0 : Math.round(sysInsets.bottom / density);
                 int leftPx = Math.round(sysInsets.left / density);
 
-                final String js =
-                    "document.documentElement.style.setProperty('--safe-top','" + topPx + "px');"
-                    + "document.documentElement.style.setProperty('--safe-right','" + rightPx + "px');"
-                    + "document.documentElement.style.setProperty('--safe-bottom','" + bottomPx + "px');"
-                    + "document.documentElement.style.setProperty('--safe-left','" + leftPx + "px');"
-                    + "document.body.classList.toggle('keyboard-open', " + imeVisible + ");";
-                bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript(js, null));
+                String insetKey = topPx + ":" + rightPx + ":" + bottomPx + ":" + leftPx + ":" + imeVisible;
+                if (!insetKey.equals(lastInsetKey)) {
+                    lastInsetKey = insetKey;
+                    final String js =
+                        "document.documentElement.style.setProperty('--safe-top','" + topPx + "px');"
+                        + "document.documentElement.style.setProperty('--safe-right','" + rightPx + "px');"
+                        + "document.documentElement.style.setProperty('--safe-bottom','" + bottomPx + "px');"
+                        + "document.documentElement.style.setProperty('--safe-left','" + leftPx + "px');"
+                        + "document.body.classList.toggle('keyboard-open', " + imeVisible + ");";
+                    bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript(js, null));
+                }
             }
 
             return WindowInsetsCompat.CONSUMED;
@@ -122,7 +127,6 @@ public class MainActivity extends BridgeActivity {
         // Expose lightweight native bridge for theme and SAF backup file picker
         if (bridge != null && bridge.getWebView() != null) {
             WebView webView = bridge.getWebView();
-            webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
             webView.addJavascriptInterface(new FormNativeBridge(), "FormNative");
         }
 

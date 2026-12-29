@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
@@ -51,11 +52,14 @@ export function StoreProvider({ children }) {
     setData(nextData);
   }, []);
 
-  const value = {
-    data,
-    updateData,
-    replaceData,
-  };
+  const value = useMemo(
+    () => ({
+      data,
+      updateData,
+      replaceData,
+    }),
+    [data, updateData, replaceData]
+  );
 
   return (
     <StoreContext.Provider value={value}>
