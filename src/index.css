@@ -953,7 +953,7 @@ body.keyboard-open .bottom-nav {
   color: #ffffff !important;
 }
 
-/* Portaled modal dialogs & sheets */
+/* Portaled modal dialogs & sheets (scrim skips expensive full-screen blur) */
 .sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -963,8 +963,8 @@ body.keyboard-open .bottom-nav {
   justify-content: center;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 14px max(14px, env(safe-area-inset-bottom, 0px));
   background: var(--backdrop);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   animation: fadeIn 180ms ease both;
 }
 
@@ -2412,8 +2412,8 @@ body.keyboard-open .main-content {
   justify-content: flex-start;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px));
   background: var(--backdrop);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   animation: lgFadeIn 200ms ease both;
 }
 
@@ -3867,8 +3867,7 @@ body {
   z-index: 0;
   pointer-events: none;
   border-radius: 50%;
-  filter: blur(68px);
-  will-change: transform;
+  filter: none;
 }
 
 .app::before {
@@ -3880,7 +3879,6 @@ body {
   background:
     radial-gradient(circle at 38% 42%, rgba(196, 218, 212, 0.56), transparent 52%),
     radial-gradient(circle at 70% 62%, rgba(62, 114, 110, 0.52), transparent 58%);
-  animation: liquidDriftA 22s ease-in-out infinite alternate;
 }
 
 .app::after {
@@ -3892,7 +3890,6 @@ body {
   background:
     radial-gradient(circle at 52% 48%, rgba(12, 51, 52, 0.78), transparent 56%),
     radial-gradient(circle at 26% 72%, rgba(142, 178, 172, 0.42), transparent 54%);
-  animation: liquidDriftB 28s ease-in-out infinite alternate;
 }
 
 .app.light-theme::before {
@@ -3909,31 +3906,7 @@ body {
     radial-gradient(circle at 28% 74%, rgba(206, 222, 218, 0.55), transparent 54%);
 }
 
-@keyframes liquidDriftA {
-  0% {
-    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(12%, 8%, 0) scale(1.09) rotate(14deg);
-  }
-  100% {
-    transform: translate3d(5%, 16%, 0) scale(1.04) rotate(26deg);
-  }
-}
-
-@keyframes liquidDriftB {
-  0% {
-    transform: translate3d(0%, 0%, 0) scale(1.02) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(-14%, -9%, 0) scale(1.1) rotate(-18deg);
-  }
-  100% {
-    transform: translate3d(-6%, -18%, 0) scale(0.98) rotate(-8deg);
-  }
-}
-
-/* Keep all app content cleanly layered above animated liquid blobs */
+/* Keep all app content cleanly layered above static liquid backdrop */
 .main-content,
 .topbar,
 .bottom-nav {
@@ -4006,8 +3979,8 @@ body {
 .bottom-nav {
   z-index: 15;
   background: var(--nav-shell-bg);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
   border: 0;
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.24),
@@ -4267,7 +4240,7 @@ select {
 
 /* Use lighter, single-pass GPU blur ONLY on floating chrome/hero surfaces */
 :root {
-  --glass-blur: blur(12px) saturate(1.22);
+  --glass-blur: blur(10px) saturate(1.18);
   --glass-blur-soft: blur(0px);
 }
 
@@ -4504,14 +4477,6 @@ select {
   transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease;
 }
 
-.app::before {
-  animation-duration: 26s;
-}
-
-.app::after {
-  animation-duration: 32s;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .main-content,
   .bottom-sheet,
@@ -4620,9 +4585,9 @@ select {
   pointer-events: none;
   z-index: 0;
   transform: translate3d(6px, 0, 0);
-  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 360ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, width;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .nav-item {
@@ -4899,4 +4864,20 @@ select {
   .cat-card-body {
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   Android WebView Layout Containment & Layer Efficiency
+   ========================================================================== */
+
+.screen {
+  contain: layout style;
+}
+
+.plan-card,
+.exercise-list,
+.plan-list,
+.history-detail-list,
+.sets-stack {
+  contain: layout style;
 }

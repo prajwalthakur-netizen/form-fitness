@@ -122,6 +122,7 @@ public class MainActivity extends BridgeActivity {
         // Expose lightweight native bridge for theme and SAF backup file picker
         if (bridge != null && bridge.getWebView() != null) {
             WebView webView = bridge.getWebView();
+            webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
             webView.addJavascriptInterface(new FormNativeBridge(), "FormNative");
         }
 
