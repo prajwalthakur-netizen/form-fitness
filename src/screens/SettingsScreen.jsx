@@ -16,8 +16,6 @@ import { formatDaysAgo } from "../utils/date.js";
 
 export function SettingsScreen({
   data,
-  lightTheme,
-  setLightTheme,
   onMarkBackedUp,
   onReplaceData,
   onBack,
@@ -129,29 +127,6 @@ export function SettingsScreen({
       <h1>
         Settings<span className="brand-dot">.</span>
       </h1>
-
-      <div className="settings-group">
-        <p className="eyebrow">APPEARANCE</p>
-        <div className="setting-row">
-          <div className="setting-icon">
-            <Icon name={lightTheme ? "sun" : "moon"} size={20} />
-          </div>
-          <div className="setting-info">
-            <strong>{lightTheme ? "Light theme" : "Dark theme"}</strong>
-            <span className="muted">Choose your appearance</span>
-          </div>
-          <button
-            type="button"
-            className={`toggle ${lightTheme ? "on" : ""}`}
-            onClick={setLightTheme}
-            role="switch"
-            aria-checked={lightTheme}
-            aria-label="Toggle light theme"
-          >
-            <span />
-          </button>
-        </div>
-      </div>
 
       <div className="settings-group">
         <p className="eyebrow">BACKUP &amp; RESTORE</p>

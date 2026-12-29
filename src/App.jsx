@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Icon } from "./components/Icons.jsx";
+import { Icon, BrandLogo } from "./components/Icons.jsx";
 import { createStarterSplitData } from "./data/defaults.js";
 import { getLatestExercisePerformance, cleanupExpiredSessions } from "./data/history.js";
 import { HistoryScreen } from "./screens/HistoryScreen.jsx";
@@ -150,7 +150,6 @@ function App() {
   const [headerHidden, setHeaderHidden] = useState(false);
 
   const todayIndex = getWeekdayIndex(getDateFromKey(todayKey));
-  const lightTheme = data.settings.theme === "light";
 
   // Automatically roll over at local midnight and when app returns to foreground
   useEffect(() => {
@@ -206,15 +205,15 @@ function App() {
     overrideState.date === todayKey ? overrideState.workoutId : undefined;
 
   useEffect(() => {
-    document.documentElement.classList.toggle("light-theme", lightTheme);
+    document.documentElement.classList.remove("light-theme");
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", lightTheme ? "#f6f8fb" : "#181A1D");
+      meta.setAttribute("content", "#1B3434");
     }
     if (typeof window !== "undefined" && window.FormNative?.setTheme) {
-      window.FormNative.setTheme(lightTheme);
+      window.FormNative.setTheme(false);
     }
-  }, [lightTheme]);
+  }, []);
 
   // Root-level Android back button navigation (LIFO stack handles sheets/sub-views first)
   useBackHandler(inLiveWorkout && Boolean(data.activeSession), () => {
@@ -232,16 +231,6 @@ function App() {
     setActiveTab("Today");
     return true;
   });
-
-  function toggleTheme() {
-    updateData((current) => ({
-      ...current,
-      settings: {
-        ...current.settings,
-        theme: current.settings.theme === "light" ? "dark" : "light",
-      },
-    }));
-  }
 
   function handleSelectOverride(workoutId) {
     setOverrideState({
@@ -546,7 +535,7 @@ function App() {
   }, [showTopbar, activeTab]);
 
   return (
-    <div className={lightTheme ? "app light-theme" : "app"}>
+    <div className="app">
       {showTopbar && (
         <header className={`topbar ${headerHidden ? "is-hidden" : ""}`}>
           <div className="topbar-inner">
@@ -561,8 +550,8 @@ function App() {
               }}
               aria-label="Go to Today"
             >
-              <span className="brand-mark">
-                <Icon name="dumbbell" size={23} />
+              <span className="brand-mark brand-logo-wrap">
+                <BrandLogo size={24} />
               </span>
               <span>
                 FORM<span className="brand-dot">.</span>
@@ -608,8 +597,6 @@ function App() {
         ) : settingsOpen ? (
           <SettingsScreen
             data={data}
-            lightTheme={lightTheme}
-            setLightTheme={toggleTheme}
             onMarkBackedUp={handleMarkBackedUp}
             onReplaceData={replaceData}
             onBack={() => setSettingsOpen(false)}

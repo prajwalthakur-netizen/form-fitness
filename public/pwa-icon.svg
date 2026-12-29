@@ -1,11 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0a0a0c"/>
-  <rect x="44" y="44" width="424" height="424" rx="88" fill="#60a5fa"/>
-  <g fill="none" stroke="#0b1220" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M180 180 332 332"/>
-    <path d="M118 220 220 118l48 48-102 102z"/>
-    <path d="M244 346 346 244l48 48-102 102z"/>
-    <path d="M98 250 132 216"/>
-    <path d="M380 296 414 262"/>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2C5250"/>
+      <stop offset="55%" stop-color="#133A3B"/>
+      <stop offset="100%" stop-color="#092425"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0%" y1="0%" x2="100%" y2="85%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#sheen)"/>
+  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#EAF3F1" stroke-opacity="0.2" stroke-width="6"/>
+  <!-- Abstract geometric FORM monogram -->
+  <g transform="translate(88, 88) scale(5.25)">
+    <path d="M15 14C15 11.7909 16.7909 10 19 10H27V50C27 52.2091 25.2091 54 23 54H15V14Z" fill="#EAF3F1"/>
+    <path d="M27 10H49C51.2091 10 53 11.7909 53 14V18C53 20.2091 51.2091 22 49 22H27V10Z" fill="#EAF3F1"/>
+    <path d="M27 29H43C45.2091 29 47 30.7909 47 33V35C47 37.2091 45.2091 39 43 39H27V29Z" fill="#7DA8A2"/>
   </g>
 </svg>

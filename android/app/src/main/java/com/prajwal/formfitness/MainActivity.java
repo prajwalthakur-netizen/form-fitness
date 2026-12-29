@@ -172,15 +172,15 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void applySystemBarColors(boolean isLightTheme) {
-        int bgColor = isLightTheme ? Color.parseColor("#F6F8FB") : Color.parseColor("#181A1D");
+        int bgColor = isLightTheme ? Color.parseColor("#557370") : Color.parseColor("#1B3434");
         if (contentView != null) {
             contentView.setBackgroundColor(bgColor);
         }
         WindowInsetsControllerCompat controller =
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (controller != null) {
-            controller.setAppearanceLightStatusBars(isLightTheme);
-            controller.setAppearanceLightNavigationBars(isLightTheme);
+            controller.setAppearanceLightStatusBars(false);
+            controller.setAppearanceLightNavigationBars(false);
         }
     }
 
