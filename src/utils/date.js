@@ -24,13 +24,39 @@ export function getRecentDateCutoff(date = new Date()) {
   return getLocalDateKey(cutoff);
 }
 
-export function formatDate(dateKey) {
+export function parseLocalDateKey(dateKey) {
   if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
-    return "Unknown date";
+    return null;
   }
 
   const [year, month, day] = dateKey.split("-").map(Number);
   const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+export function getWeekStart(dateStr) {
+  const date = parseLocalDateKey(dateStr);
+  if (!date) return null;
+
+  const dayOffset = getWeekdayIndex(date); // Monday = 0, Sunday = 6
+  date.setDate(date.getDate() - dayOffset);
+  return getLocalDateKey(date);
+}
+
+export function formatDate(dateKey) {
+  const date = parseLocalDateKey(dateKey);
+  if (!date) {
+    return "Unknown date";
+  }
 
   return date.toLocaleDateString("en-IN", {
     day: "numeric",

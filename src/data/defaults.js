@@ -1,7 +1,7 @@
 import { createDefaultCategories } from "./categories";
 
 export const STORAGE_KEY = "form-fitness-data";
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 
 const starterExercises = [
   { id: "ex-bench-press", name: "Bench Press", categoryIds: ["cat-chest", "cat-triceps"] },
@@ -30,11 +30,14 @@ export function createEmptyData() {
     workouts: {},
     schedule: [null, null, null, null, null, null, null],
     sessions: [],
+    sessionLog: [],
+    exerciseLog: [],
     lastPerformance: {},
     activeSession: null,
     settings: {
       theme: "dark",
       lastBackupAt: null,
+      lastChartExerciseId: null,
     },
   };
 }

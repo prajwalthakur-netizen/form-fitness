@@ -5060,3 +5060,1370 @@ select {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Physical Liquid Glass Material Refinement (Optical Lighting & Depth)
+   Zero shimmer (strict integer 1px rims), zero added GPU blur on scrolling
+   cards, static green/teal backdrop & all existing functionality preserved.
+   ========================================================================== */
+
+:root {
+  /* Tier 1 — Recessed optical wells (inputs, search boxes, nested tracks) */
+  --glass-well-bg: linear-gradient(
+      180deg,
+      rgba(6, 26, 27, 0.42) 0%,
+      rgba(12, 40, 41, 0.28) 100%
+    );
+  --glass-well-shadow:
+    inset 0 2px 5px rgba(2, 12, 13, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1px rgba(224, 240, 237, 0.22);
+
+  /* Tier 2 — Standard frosted sea-glass panels */
+  --glass-surface-stable: linear-gradient(
+      152deg,
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(226, 241, 238, 0.14) 38%,
+      rgba(182, 206, 202, 0.08) 72%,
+      rgba(20, 52, 51, 0.18) 100%
+    ),
+    rgba(38, 69, 68, 0.62);
+  --glass-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 10px 18px -14px rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(214, 236, 232, 0.22),
+    inset 0 -10px 18px -14px rgba(4, 20, 21, 0.36),
+    inset 0 0 0 1px rgba(238, 248, 246, 0.28),
+    0 2px 6px -2px rgba(3, 16, 17, 0.34),
+    0 16px 32px -18px rgba(3, 16, 17, 0.56);
+
+  /* Tier 3 — Hero glass slab with stronger specular thickness */
+  --glass-hero-stable: linear-gradient(
+      146deg,
+      rgba(255, 255, 255, 0.36) 0%,
+      rgba(232, 245, 242, 0.22) 34%,
+      rgba(190, 216, 211, 0.13) 68%,
+      rgba(24, 58, 57, 0.2) 100%
+    ),
+    rgba(44, 78, 77, 0.68);
+  --glass-hero-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.66),
+    inset 0 14px 24px -16px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(218, 238, 234, 0.26),
+    inset 0 -14px 22px -16px rgba(4, 20, 21, 0.42),
+    inset 0 0 0 1px rgba(244, 251, 249, 0.36),
+    0 4px 10px -4px rgba(3, 16, 17, 0.4),
+    0 22px 42px -18px rgba(3, 16, 17, 0.66);
+
+  /* Tier 4 — Floating frosted overlays (dialogs, search popup, nav capsule) */
+  --glass-float-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 12px 20px -15px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(208, 232, 228, 0.2),
+    inset 0 0 0 1px rgba(242, 250, 248, 0.32),
+    0 6px 14px -6px rgba(2, 14, 15, 0.48),
+    0 24px 48px -18px rgba(2, 14, 15, 0.72);
+}
+
+/* Tier 3: Hero Card */
+.hero-card {
+  background: var(--glass-hero-stable);
+  box-shadow: var(--glass-hero-shadow);
+}
+
+.hero-card::before {
+  background: linear-gradient(
+    126deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.06) 28%,
+    transparent 52%
+  );
+}
+
+.hero-card.is-completed-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 12px 20px -15px rgba(110, 231, 183, 0.22),
+    inset 0 0 0 1px var(--success-border),
+    0 4px 10px -4px rgba(3, 16, 17, 0.38),
+    0 22px 42px -18px rgba(3, 16, 17, 0.62);
+}
+
+.hero-card.is-skipped-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    inset 0 12px 20px -15px rgba(253, 230, 138, 0.2),
+    inset 0 0 0 1px var(--warning-border),
+    0 4px 10px -4px rgba(3, 16, 17, 0.38),
+    0 22px 42px -18px rgba(3, 16, 17, 0.62);
+}
+
+/* Tier 2: Standard Glass Cards Across All Screens */
+.exercise-list,
+.plan-list,
+.plan-card,
+.resume-banner,
+.backup-footer-card,
+.history-exercise-card,
+.setting-row,
+.previous-card,
+.set-card,
+.empty-state {
+  background: var(--glass-surface-stable);
+  box-shadow: var(--glass-card-shadow);
+}
+
+.set-card.is-saved {
+  background:
+    linear-gradient(
+      148deg,
+      rgba(110, 231, 183, 0.2) 0%,
+      rgba(226, 241, 238, 0.1) 46%,
+      rgba(20, 54, 52, 0.18) 100%
+    ),
+    rgba(36, 70, 68, 0.64);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 10px 18px -14px rgba(110, 231, 183, 0.24),
+    inset 0 0 0 1px var(--success-border),
+    0 2px 6px -2px rgba(3, 16, 17, 0.34),
+    0 16px 30px -18px rgba(3, 16, 17, 0.54);
+}
+
+/* Subtle glass divider refraction line */
+.hero-divider,
+.editor-divider {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(242, 250, 248, 0.32) 18%,
+    rgba(242, 250, 248, 0.32) 82%,
+    transparent
+  );
+}
+
+/* Nested Inner Glass Tiles (soft secondary elevation inside cards) */
+.plan-ex-card,
+.cat-card,
+.library-row,
+.picker-option,
+.picker-ex-row,
+.history-set-row,
+.prev-set-chip,
+.prev-note-box,
+.picker-sets-bar,
+.lg-sets-row,
+.lg-result-row {
+  background: linear-gradient(
+      152deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(220, 236, 233, 0.08) 55%,
+      rgba(12, 38, 39, 0.14) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(12, 42, 42, 0.24),
+    inset 0 0 0 1px rgba(240, 249, 247, 0.22),
+    0 2px 5px -3px rgba(3, 16, 17, 0.32);
+}
+
+.cat-card.is-expanded {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 0 0 1px rgba(242, 250, 248, 0.42),
+    0 8px 20px -14px rgba(3, 16, 17, 0.48);
+}
+
+/* Tier 1: Recessed Glass Input Wells */
+.plan-input,
+.set-field input,
+.search-box,
+.lg-search-field {
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+}
+
+.plan-input:focus,
+.set-field input:focus,
+.search-box:focus-within,
+.lg-search-field:focus-within {
+  box-shadow:
+    inset 0 2px 5px rgba(2, 12, 13, 0.26),
+    inset 0 0 0 1px rgba(242, 250, 248, 0.72),
+    0 0 0 3px rgba(234, 243, 241, 0.16);
+}
+
+/* Polished Tactile Glass Controls */
+.primary-button,
+.save-set-btn {
+  background: linear-gradient(
+    180deg,
+    #F8FCFB 0%,
+    #E6F1EE 100%
+  );
+  color: #0C3334;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(12, 51, 52, 0.16),
+    0 2px 6px -2px rgba(4, 20, 21, 0.4),
+    0 10px 22px -12px rgba(4, 20, 21, 0.58);
+}
+
+.secondary-button,
+.hero-chip-action,
+.edit-plan-link,
+.plan-edit-pill,
+.cat-manage-btn,
+.icon-button,
+.day-badge,
+.set-stepper button,
+.plan-ex-buttons button {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(222, 238, 235, 0.12) 55%,
+    rgba(16, 48, 47, 0.16) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 rgba(12, 42, 42, 0.24),
+    inset 0 0 0 1px rgba(240, 249, 247, 0.26),
+    0 2px 6px -3px rgba(3, 16, 17, 0.34);
+}
+
+.segmented-tabs,
+.unit-toggle {
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+}
+
+.seg-active-pill,
+.unit-toggle button.active {
+  background: linear-gradient(180deg, #F8FCFB 0%, #E5F0ED 100%);
+  color: #0C3334;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(12, 51, 52, 0.14),
+    0 4px 12px -6px rgba(4, 20, 21, 0.52);
+}
+
+.status-pill,
+.exercise-number,
+.plan-day,
+.setting-icon,
+.empty-icon {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.2),
+    rgba(14, 44, 44, 0.2)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 0 0 1px rgba(240, 249, 247, 0.22);
+}
+
+.plan-day.is-today-badge {
+  background: linear-gradient(180deg, #F8FCFB 0%, #E2EFEC 100%);
+  color: #0C3334;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 14px -6px rgba(4, 20, 21, 0.55);
+}
+
+/* Tier 4: Floating Glass Chrome & Overlays */
+.bottom-nav {
+  background: linear-gradient(
+    180deg,
+    rgba(18, 56, 57, 0.88) 0%,
+    rgba(9, 34, 35, 0.92) 100%
+  );
+  -webkit-backdrop-filter: blur(12px) saturate(1.22);
+  backdrop-filter: blur(12px) saturate(1.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32),
+    inset 0 0 0 1px rgba(232, 245, 242, 0.2),
+    0 8px 18px -8px rgba(2, 14, 15, 0.55),
+    0 22px 44px -14px rgba(2, 14, 15, 0.72);
+}
+
+.nav-active-pill {
+  background: linear-gradient(180deg, #FFFFFF 0%, #E9F3F1 100%);
+  box-shadow:
+    inset 0 1px 0 #FFFFFF,
+    inset 0 -1px 0 rgba(12, 51, 52, 0.14),
+    0 4px 12px -4px rgba(2, 14, 15, 0.44);
+}
+
+.bottom-sheet,
+.bottom-sheet.is-centered,
+.lg-glass-material {
+  background: linear-gradient(
+      152deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(222, 238, 235, 0.14) 36%,
+      rgba(28, 60, 59, 0.76) 100%
+    ),
+    rgba(22, 50, 49, 0.88);
+  -webkit-backdrop-filter: blur(12px) saturate(1.22);
+  backdrop-filter: blur(12px) saturate(1.22);
+  box-shadow: var(--glass-float-shadow);
+}
+
+.toast-item {
+  background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(222, 238, 235, 0.12) 45%,
+      rgba(22, 52, 51, 0.82) 100%
+    ),
+    rgba(20, 48, 47, 0.9);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+  box-shadow: var(--glass-float-shadow);
+}
+
+/* ==========================================================================
+   Exercise Progress Chart (Liquid Glass, static card, 600ms draw animation)
+   ========================================================================== */
+
+.progress-card {
+  margin-top: 18px;
+  margin-bottom: 18px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--glass-surface-stable);
+  box-shadow: var(--glass-card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.progress-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.progress-head .eyebrow {
+  margin: 0 0 6px;
+}
+
+.progress-ex-trigger {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.progress-ex-trigger:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.progress-ex-name {
+  line-height: 1.25;
+}
+
+.progress-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress-pill-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+}
+
+.progress-pill-track.is-single {
+  grid-template-columns: 1fr;
+  max-width: 140px;
+}
+
+.progress-pill {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 7px 8px;
+  border-radius: 999px;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 220ms ease, background 220ms ease;
+}
+
+.progress-pill.active {
+  background: linear-gradient(180deg, #F8FCFB 0%, #E5F0ED 100%);
+  color: #0C3334;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 4px 10px -6px rgba(4, 20, 21, 0.5);
+}
+
+.progress-range-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.progress-range-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: rgba(14, 42, 42, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(240, 249, 247, 0.16);
+  cursor: pointer;
+  transition: color 220ms ease, background 220ms ease;
+}
+
+.progress-range-btn.active {
+  color: #0C3334;
+  background: linear-gradient(180deg, #F8FCFB 0%, #E5F0ED 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 4px 10px -6px rgba(4, 20, 21, 0.45);
+}
+
+.progress-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.progress-stat {
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(18, 50, 50, 0.18) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(240, 249, 247, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.progress-stat-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.progress-stat-value {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress-stat-value.is-up {
+  color: #A7F3D0;
+}
+
+.progress-stat-value.is-down {
+  color: #FECACA;
+}
+
+.progress-chart-wrap {
+  position: relative;
+  border-radius: 16px;
+  padding: 8px 4px 4px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+}
+
+.progress-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.progress-grid-line {
+  stroke: rgba(234, 243, 241, 0.14);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.progress-axis-text {
+  fill: rgba(212, 226, 223, 0.78);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.progress-area {
+  opacity: 0;
+  animation: progressFadeIn 500ms ease 140ms forwards;
+}
+
+.progress-line {
+  stroke: #EAF3F1;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: progressLineDraw 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.progress-point {
+  cursor: pointer;
+}
+
+.progress-pr-ring {
+  fill: rgba(110, 231, 183, 0.16);
+  stroke: #6EE7B7;
+  stroke-width: 1.5;
+}
+
+.progress-dot {
+  fill: #0C3334;
+  stroke: #EAF3F1;
+  stroke-width: 2;
+  transition: r 180ms ease;
+}
+
+.progress-dot.is-pr {
+  fill: #6EE7B7;
+  stroke: #F8FCFB;
+}
+
+.progress-dot.is-selected {
+  fill: #F8FCFB;
+  stroke: #6EE7B7;
+  stroke-width: 2.4;
+}
+
+.progress-empty {
+  padding: 20px 12px;
+  text-align: center;
+  border-radius: 16px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+}
+
+.progress-empty p,
+.progress-single-note {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.progress-single-note {
+  text-align: center;
+  padding: 0 10px 8px;
+}
+
+.progress-tooltip {
+  margin: 4px 8px 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(12, 42, 42, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 0 0 1px rgba(240, 249, 247, 0.24),
+    0 10px 22px -12px rgba(2, 14, 15, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progress-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.progress-pr-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(110, 231, 183, 0.2);
+  color: #A7F3D0;
+  box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.45);
+}
+
+.progress-tooltip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.progress-tooltip-grid strong {
+  color: var(--text);
+}
+
+.progress-picker-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.progress-removed-tag {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.84em;
+}
+
+@keyframes progressLineDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes progressFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-line {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+  .progress-area {
+    opacity: 1;
+    animation: none;
+  }
+  .progress-pill,
+  .progress-range-btn,
+  .progress-dot {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Personal Records List & Finish-Workout PR Celebration Sheet
+   ========================================================================== */
+
+.pr-section {
+  margin-top: 4px;
+  margin-bottom: 20px;
+}
+
+.pr-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pr-section-head .eyebrow {
+  margin: 0;
+}
+
+.pr-count {
+  font-size: 0.78rem;
+}
+
+.pr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pr-card {
+  border-radius: 18px;
+  background: var(--glass-surface-stable);
+  box-shadow: var(--glass-card-shadow);
+  overflow: hidden;
+}
+
+.pr-card.is-expanded {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    inset 0 0 0 1px rgba(242, 250, 248, 0.36),
+    0 18px 34px -18px rgba(3, 16, 17, 0.6);
+}
+
+.pr-card-head {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  background: transparent;
+  color: var(--text);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pr-card-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pr-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.96rem;
+}
+
+.pr-headline {
+  font-size: 0.82rem;
+}
+
+.pr-headline-val {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pr-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+}
+
+.pr-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.pr-card-body {
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pr-row {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pr-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.pr-row-val {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  font-size: 0.84rem;
+}
+
+.pr-row-val .muted {
+  font-size: 0.72rem;
+}
+
+.pr-new-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(110, 231, 183, 0.22);
+  color: #A7F3D0;
+  box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.45);
+}
+
+/* PR Celebration Sheet */
+.pr-celebration-sheet {
+  animation: prSheetPop 320ms cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+.pr-celebration-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pr-celebration-head h2 {
+  margin: 0;
+}
+
+.pr-trophy {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.pr-celebration-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pr-celebration-item {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.86rem;
+}
+
+.pr-celebration-val {
+  color: #A7F3D0;
+}
+
+@keyframes prSheetPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-celebration-sheet {
+    animation: none;
+  }
+  .pr-chevron {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Stats Screen: Consistency Grid, Weekly Volume & 5-Tab Bottom Nav Tuning
+   ========================================================================== */
+
+.bottom-nav {
+  gap: 4px;
+  max-width: 420px;
+}
+
+.nav-item {
+  flex: 0 0 42px;
+  min-height: 46px;
+}
+
+.nav-item.active {
+  padding: 0 13px;
+}
+
+.stats-stack {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stats-stack .progress-card {
+  margin: 0;
+}
+
+.stats-stack .pr-section {
+  margin: 0;
+}
+
+.stats-card {
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--glass-surface-stable);
+  box-shadow: var(--glass-card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stats-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stats-card-head .eyebrow {
+  margin: 0 0 4px;
+}
+
+.stats-card-title {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Consistency Card */
+.consistency-week-pill {
+  padding: 6px 11px;
+  border-radius: 14px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.consistency-week-pill .muted {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.consistency-week-pill strong {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.consistency-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.consistency-metric {
+  padding: 9px 10px;
+  border-radius: 13px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.consistency-metric strong {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.consistency-grid-scroll {
+  overflow-x: auto;
+  padding: 10px 8px;
+  border-radius: 16px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+}
+
+.consistency-month-row {
+  display: grid;
+  grid-template-columns: 28px repeat(12, minmax(14px, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+  align-items: end;
+}
+
+.consistency-month-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.consistency-grid-body {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.consistency-day-labels {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.consistency-day-label {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  height: 16px;
+}
+
+.consistency-heatmap {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(14px, 1fr));
+  grid-template-rows: repeat(7, 16px);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.consistency-cell {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  height: 16px;
+  padding: 0;
+  border-radius: 4px;
+  background: rgba(234, 243, 241, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(234, 243, 241, 0.08);
+  cursor: pointer;
+}
+
+.consistency-cell.is-trained {
+  background: #6EE7B7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.consistency-cell.is-future {
+  opacity: 0.28;
+}
+
+.consistency-cell.is-today {
+  box-shadow: inset 0 0 0 2px #F8FCFB;
+}
+
+.consistency-cell.is-selected {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px #F8FCFB;
+}
+
+.consistency-tooltip {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(12, 42, 42, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 0 0 1px rgba(240, 249, 247, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.82rem;
+}
+
+.consistency-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.consistency-tooltip p {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.consistency-vol {
+  font-weight: 700;
+  color: #A7F3D0;
+}
+
+/* Weekly Volume Card */
+.volume-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+}
+
+.volume-delta.is-up {
+  color: #A7F3D0;
+  font-weight: 600;
+}
+
+.volume-delta.is-down {
+  color: #FECACA;
+  font-weight: 600;
+}
+
+.volume-range-track {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+  flex-shrink: 0;
+}
+
+.volume-range-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.volume-range-btn.active {
+  color: #0C3334;
+  background: linear-gradient(180deg, #F8FCFB 0%, #E5F0ED 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.volume-current-line {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.volume-current-line strong {
+  color: var(--text);
+}
+
+.volume-chart-box {
+  padding: 10px 4px 2px;
+  border-radius: 16px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+}
+
+.vol-tooltip {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(12, 42, 42, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 0 0 1px rgba(240, 249, 247, 0.24),
+    0 10px 22px -12px rgba(2, 14, 15, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.vol-tooltip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--muted);
+}
+
+.vol-tooltip-rows strong {
+  color: var(--text);
+}
+
+.volume-note {
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+/* Recharts tooltip wrapper transparency cleanup */
+.progress-chart-wrap .recharts-tooltip-wrapper .progress-tooltip {
+  margin: 0;
+  max-width: 220px;
+}
+
+/* ==========================================================================
+   Final App-Wide Polish: Unified Motion, Glass Tooltips & Mobile Refinements
+   (GPU transform + opacity only, zero shimmer, static background preserved)
+   ========================================================================== */
+
+:root {
+  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
+  --glass-tooltip-bg: rgba(12, 42, 42, 0.92);
+  --glass-tooltip-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 0 0 1px rgba(240, 249, 247, 0.24),
+    0 12px 26px -12px rgba(2, 14, 15, 0.72);
+}
+
+/* Unify tooltip glass material across all Stats cards */
+.progress-tooltip,
+.consistency-tooltip,
+.vol-tooltip {
+  background: var(--glass-tooltip-bg);
+  box-shadow: var(--glass-tooltip-shadow);
+}
+
+/* Smooth GPU-composited entrance for PR details & Consistency day tooltip */
+.pr-card-body {
+  animation: unifiedViewIn 280ms var(--ease-glass) both;
+}
+
+.consistency-tooltip {
+  animation: panelReveal 220ms var(--ease-glass) both;
+}
+
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Consistent easing across expandable chevrons & tab transitions */
+.pr-chevron,
+.cat-chevron {
+  transition: transform 240ms var(--ease-glass);
+}
+
+/* Tactile, restrained press feedback on interactive glass controls */
+.primary-button,
+.secondary-button,
+.hero-chip-action,
+.progress-ex-trigger,
+.progress-pill,
+.progress-range-btn,
+.volume-range-btn,
+.consistency-cell,
+.pr-card-head {
+  transition:
+    transform 150ms var(--ease-glass),
+    color 200ms ease,
+    background 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.progress-ex-trigger:active:not(:disabled),
+.progress-pill:active,
+.progress-range-btn:active,
+.volume-range-btn:active,
+.pr-card-head:active {
+  transform: scale(0.97);
+}
+
+.consistency-cell:active {
+  transform: scale(0.88);
+}
+
+.consistency-cell.is-trained {
+  background: linear-gradient(180deg, #7EF0C3 0%, #58CFA1 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 -1px 0 rgba(12, 51, 52, 0.24);
+}
+
+/* Subtle glass transition when saving a set */
+.set-card {
+  transition: background 240ms var(--ease-glass), box-shadow 240ms var(--ease-glass);
+}
+
+/* Prevent stray tap focus box on Recharts SVG while preserving keyboard focus */
+.recharts-wrapper,
+.recharts-surface {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.recharts-wrapper:focus-visible {
+  outline: 2px solid rgba(234, 243, 241, 0.55);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* Align Stats screen cards tightly with 5-tab floating nav clearance */
+.stats-stack {
+  padding-bottom: 6px;
+}
+
+.progress-card .eyebrow,
+.stats-card .eyebrow,
+.pr-section-head .eyebrow {
+  letter-spacing: 0.1em;
+}
+
+.progress-ex-trigger {
+  min-height: 28px;
+}
+
+/* Small Android phone fit (<= 365px) for 5-tab bottom bar */
+@media (max-width: 365px) {
+  .bottom-nav {
+    padding: 5px;
+    gap: 2px;
+  }
+
+  .nav-item {
+    flex: 0 0 38px;
+    min-height: 44px;
+  }
+
+  .nav-item.active {
+    padding: 0 11px;
+  }
+
+  .nav-item.active .nav-label {
+    font-size: 11px;
+  }
+}
+
+/* Respect reduced motion across all polished animations */
+@media (prefers-reduced-motion: reduce) {
+  .pr-card-body,
+  .consistency-tooltip {
+    animation: none !important;
+  }
+
+  .primary-button,
+  .secondary-button,
+  .hero-chip-action,
+  .progress-ex-trigger,
+  .progress-pill,
+  .progress-range-btn,
+  .volume-range-btn,
+  .consistency-cell,
+  .pr-card-head,
+  .pr-chevron,
+  .cat-chevron,
+  .set-card {
+    transition: none !important;
+  }
+}

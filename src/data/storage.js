@@ -1,7 +1,8 @@
 
 import { migrateCategoriesData } from "./categories";
-import { STORAGE_KEY, createDefaultData } from "./defaults";
+import { DATA_VERSION, STORAGE_KEY, createDefaultData } from "./defaults";
 import { cleanupExpiredSessions } from "./history";
+import { migrateLogsData } from "./logs";
 
 function isBrowser() {
   return typeof window !== "undefined";
@@ -26,7 +27,7 @@ export function loadData() {
     if (
       !parsed ||
       typeof parsed !== "object" ||
-      parsed.version !== 1 ||
+      (parsed.version !== 1 && parsed.version !== DATA_VERSION) ||
       !parsed.exercises ||
       !parsed.workouts ||
       !Array.isArray(parsed.schedule) ||
@@ -42,6 +43,8 @@ export function loadData() {
     return {
       ...defaults,
       ...parsed,
+      sessionLog: Array.isArray(parsed.sessionLog) ? parsed.sessionLog : [],
+      exerciseLog: Array.isArray(parsed.exerciseLog) ? parsed.exerciseLog : [],
       settings: {
         ...defaults.settings,
         ...parsed.settings,
@@ -85,8 +88,10 @@ export async function requestPersistentStorage() {
 
 export function initializeData() {
   const data = loadData();
-  const migratedData = migrateCategoriesData(data);
-  const cleanedData = cleanupExpiredSessions(migratedData);
+  const migratedCategories = migrateCategoriesData(data);
+  // Backfill permanent logs BEFORE trimming expired 21-day sessions
+  const migratedLogs = migrateLogsData(migratedCategories, DATA_VERSION);
+  const cleanedData = cleanupExpiredSessions(migratedLogs);
 
   if (cleanedData !== data) {
     saveData(cleanedData);

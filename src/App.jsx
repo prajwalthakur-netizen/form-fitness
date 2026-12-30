@@ -1,11 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./components/Icons.jsx";
+import { ModalSheet } from "./components/ModalSheet.jsx";
 import { createStarterSplitData } from "./data/defaults.js";
 import { getLatestExercisePerformance, cleanupExpiredSessions } from "./data/history.js";
+import {
+  buildSessionSummaries,
+  detectSessionPRs,
+  removeSessionLogs,
+  upsertSessionLogs,
+} from "./data/logs.js";
 import { HistoryScreen } from "./screens/HistoryScreen.jsx";
 import { LiveWorkoutScreen } from "./screens/LiveWorkoutScreen.jsx";
 import { PlanScreen } from "./screens/PlanScreen.jsx";
 import { SettingsScreen } from "./screens/SettingsScreen.jsx";
+import { StatsScreen } from "./screens/StatsScreen.jsx";
 import { TodayScreen } from "./screens/TodayScreen.jsx";
 import { useFitness } from "./state/StoreContext.jsx";
 import { useBackHandler } from "./utils/backHandler.js";
@@ -138,7 +146,7 @@ function getDateFromKey(dateKey) {
 }
 
 function App() {
-  const { data, updateData, replaceData } = useFitness();
+  const { data, updateData, commitData, replaceData } = useFitness();
   const [activeTab, setActiveTab] = useState("Today");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inLiveWorkout, setInLiveWorkout] = useState(false);
@@ -147,6 +155,7 @@ function App() {
     date: getLocalDateKey(),
     workoutId: undefined,
   });
+  const [celebrationPrs, setCelebrationPrs] = useState([]);
 
   const navRef = useRef(null);
   const pillRef = useRef(null);
@@ -309,7 +318,9 @@ function App() {
   }
 
   function handleFinishWorkout() {
-    updateData((current) => {
+    let detectedPrs = [];
+
+    commitData((current) => {
       const draft = current.activeSession;
       if (!draft) return current;
 
@@ -380,14 +391,15 @@ function App() {
       }
 
       const isEditingExisting = Boolean(draft.editingSessionId);
+      const finishedAt = new Date().toISOString();
 
       if (isEditingExisting) {
         const updatedSession = {
           id: draft.editingSessionId,
           date: draft.date,
           startedAt: draft.startedAt,
-          finishedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          finishedAt,
+          updatedAt: finishedAt,
           workoutId: draft.workoutId,
           workoutName: draft.workoutName,
           exerciseLogs,
@@ -396,10 +408,13 @@ function App() {
         const nextSessions = (current.sessions ?? []).map((s) =>
           s.id === draft.editingSessionId ? updatedSession : s
         );
+        const nextLogs = upsertSessionLogs(current, updatedSession);
 
         return cleanupExpiredSessions({
           ...current,
           sessions: nextSessions,
+          sessionLog: nextLogs.sessionLog,
+          exerciseLog: nextLogs.exerciseLog,
           lastPerformance: nextLastPerformance,
           activeSession: null,
         });
@@ -409,15 +424,26 @@ function App() {
         id: draft.id,
         date: draft.date,
         startedAt: draft.startedAt,
-        finishedAt: new Date().toISOString(),
+        finishedAt,
         workoutId: draft.workoutId,
         workoutName: draft.workoutName,
         exerciseLogs,
       };
+      const built = buildSessionSummaries(completedSession);
+      if (built) {
+        detectedPrs = detectSessionPRs(
+          current.exerciseLog ?? [],
+          built.exerciseEntries,
+          completedSession.id
+        );
+      }
+      const nextLogs = upsertSessionLogs(current, completedSession);
 
       return cleanupExpiredSessions({
         ...current,
         sessions: [completedSession, ...(current.sessions ?? [])],
+        sessionLog: nextLogs.sessionLog,
+        exerciseLog: nextLogs.exerciseLog,
         lastPerformance: nextLastPerformance,
         activeSession: null,
       });
@@ -425,6 +451,9 @@ function App() {
 
     setInLiveWorkout(false);
     setActiveTab("Today");
+    if (detectedPrs.length > 0) {
+      setCelebrationPrs(detectedPrs);
+    }
   }
 
   function handleSkipTodayWorkout(workout) {
@@ -469,10 +498,15 @@ function App() {
   }
 
   function handleDeleteSession(sessionId) {
-    updateData((current) => ({
-      ...current,
-      sessions: (current.sessions ?? []).filter((s) => s.id !== sessionId),
-    }));
+    commitData((current) => {
+      const nextLogs = removeSessionLogs(current, sessionId);
+      return {
+        ...current,
+        sessions: (current.sessions ?? []).filter((s) => s.id !== sessionId),
+        sessionLog: nextLogs.sessionLog,
+        exerciseLog: nextLogs.exerciseLog,
+      };
+    });
   }
 
   function handleLoadStarterSplit() {
@@ -493,6 +527,16 @@ function App() {
       settings: {
         ...current.settings,
         lastBackupAt: new Date().toISOString(),
+      },
+    }));
+  }
+
+  function handleRememberChartExercise(exerciseId) {
+    updateData((current) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        lastChartExerciseId: exerciseId,
       },
     }));
   }
@@ -569,6 +613,12 @@ function App() {
             onEditSession={handleEditFinishedSession}
             onDeleteSession={handleDeleteSession}
           />
+        ) : activeTab === "Stats" ? (
+          <StatsScreen
+            data={data}
+            rememberedChartExerciseId={data.settings?.lastChartExerciseId ?? null}
+            onRememberChartExercise={handleRememberChartExercise}
+          />
         ) : (
           <PlanScreen
             data={data}
@@ -582,11 +632,12 @@ function App() {
         const navItems = [
           { label: "Today", icon: "today" },
           { label: "History", icon: "history" },
+          { label: "Stats", icon: "stats" },
           { label: "Plan", icon: "plan" },
           { label: "Settings", icon: "settings" },
         ];
         const activeNavIndex = settingsOpen
-          ? 3
+          ? 4
           : Math.max(0, navItems.findIndex((i) => i.label === activeTab));
 
         return (
@@ -625,6 +676,39 @@ function App() {
           </nav>
         );
       })()}
+      <ModalSheet
+        open={celebrationPrs.length > 0}
+        onClose={() => setCelebrationPrs([])}
+        labelledBy="pr-celebration-title"
+        className="pr-celebration-sheet"
+      >
+        <div className="pr-celebration-head">
+          <span className="pr-trophy" aria-hidden="true">🏆</span>
+          <h2 id="pr-celebration-title">
+            {celebrationPrs.length === 1
+              ? "New personal record!"
+              : `${celebrationPrs.length} new personal records!`}
+          </h2>
+        </div>
+        <div className="pr-celebration-list">
+          {celebrationPrs.map((pr, idx) => (
+            <div className="pr-celebration-item" key={`${pr.exerciseId}-${pr.kind}-${idx}`}>
+              <strong>{pr.name}</strong>
+              <span className="muted">
+                {pr.label} <strong className="pr-celebration-val">{pr.current}</strong>{" "}
+                (previous {pr.previous})
+              </span>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="primary-button full-button big-tap"
+          onClick={() => setCelebrationPrs([])}
+        >
+          Nice!
+        </button>
+      </ModalSheet>
     </div>
   );
 }

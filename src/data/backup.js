@@ -1,4 +1,6 @@
+import { migrateCategoriesData } from "./categories";
 import { DATA_VERSION } from "./defaults";
+import { migrateLogsData } from "./logs";
 import { getLocalDateKey } from "../utils/date";
 
 export function createBackup(data) {
@@ -52,11 +54,16 @@ export function parseBackupText(text) {
 
   const data = backup?.data;
 
+  const backupVersion = backup?.version;
+  const dataVersion = data?.version;
+  const isCompatibleVersion =
+    (backupVersion === 1 || backupVersion === DATA_VERSION) &&
+    (dataVersion === 1 || dataVersion === DATA_VERSION);
+
   if (
     backup?.app !== "FORM Fitness" ||
-    backup?.version !== DATA_VERSION ||
+    !isCompatibleVersion ||
     !data ||
-    data.version !== DATA_VERSION ||
     !data.exercises ||
     !data.workouts ||
     !Array.isArray(data.schedule) ||
@@ -68,7 +75,8 @@ export function parseBackupText(text) {
     throw new Error("This file is not a valid compatible FORM backup.");
   }
 
-  return data;
+  const migratedCategories = migrateCategoriesData(data);
+  return migrateLogsData(migratedCategories, DATA_VERSION);
 }
 
 export async function readBackupFile(file) {

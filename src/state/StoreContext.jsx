@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -18,11 +19,19 @@ const StoreContext = createContext(null);
 
 export function StoreProvider({ children }) {
   const [data, setData] = useState(() => initializeData());
+  const dataRef = useRef(data);
+  const lastSavedRef = useRef(data);
 
   useEffect(() => {
-    const saved = saveData(data);
+    dataRef.current = data;
+    if (lastSavedRef.current === data) {
+      return;
+    }
 
-    if (!saved) {
+    const saved = saveData(data);
+    if (saved) {
+      lastSavedRef.current = data;
+    } else {
       console.error("Your latest changes may not have been saved.");
     }
   }, [data]);
@@ -40,6 +49,22 @@ export function StoreProvider({ children }) {
     });
   }, []);
 
+  // Atomically compute next state and persist it once synchronously
+  const commitData = useCallback((updater) => {
+    const current = dataRef.current;
+    const next = typeof updater === "function" ? updater(current) : updater;
+    if (next === current) return;
+
+    const saved = saveData(next);
+    if (saved) {
+      lastSavedRef.current = next;
+    } else {
+      console.error("Your latest changes may not have been saved.");
+    }
+    dataRef.current = next;
+    setData(next);
+  }, []);
+
   const replaceData = useCallback((nextData) => {
     const saved = saveData(nextData);
 
@@ -49,6 +74,8 @@ export function StoreProvider({ children }) {
       );
     }
 
+    lastSavedRef.current = nextData;
+    dataRef.current = nextData;
     setData(nextData);
   }, []);
 
@@ -56,9 +83,10 @@ export function StoreProvider({ children }) {
     () => ({
       data,
       updateData,
+      commitData,
       replaceData,
     }),
-    [data, updateData, replaceData]
+    [data, updateData, commitData, replaceData]
   );
 
   return (

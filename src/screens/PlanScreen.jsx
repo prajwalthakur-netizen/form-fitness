@@ -37,7 +37,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
   const [librarySearch, setLibrarySearch] = useState("");
   const [newLibExerciseName, setNewLibExerciseName] = useState("");
   const [newLibCategoryIds, setNewLibCategoryIds] = useState([]);
-  const [expandedCategoryId, setExpandedCategoryId] = useState("cat-chest");
+  const [expandedCategoryId, setExpandedCategoryId] = useState(null);
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [renamingCategoryId, setRenamingCategoryId] = useState(null);
@@ -120,6 +120,9 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     setEditingDay(null);
     setEditingLibId(null);
     setConfirmDeleteLibId(null);
+    if (nextSection === "exercises") {
+      setExpandedCategoryId(null);
+    }
   }
 
   // ---- Categories & Exercise Library handlers ----

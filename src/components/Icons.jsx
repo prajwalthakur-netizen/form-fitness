@@ -123,6 +123,14 @@ export function Icon({ name, size = 21 }) {
         <path d="m20 20-3.5-3.5" />
       </>
     ),
+    stats: (
+      <>
+        <path d="M4 20V10" />
+        <path d="M10 20V4" />
+        <path d="M16 20v-7" />
+        <path d="M22 20H2" />
+      </>
+    ),
   };
 
   return (
