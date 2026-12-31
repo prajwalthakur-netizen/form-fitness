@@ -2,6 +2,7 @@ import { ThemeProvider, createTheme } from "@mui/material/styles";
 import {
   Suspense,
   lazy,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -45,7 +46,7 @@ const BackupReminderDialog = lazy(() =>
 import { useFitness } from "./state/StoreContext.jsx";
 import { useBackHandler } from "./utils/backHandler.js";
 import { getLocalDateKey, getWeekdayIndex } from "./utils/date.js";
-import { formatWeight } from "./utils/number.js";
+import { evaluateSetRow, formatWeight } from "./utils/number.js";
 
 function buildActiveSession(data, workoutId) {
   const workout = data.workouts[workoutId];
@@ -59,28 +60,21 @@ function buildActiveSession(data, workoutId) {
     .filter(Boolean)
     .map((exercise) => {
       const previous = getLatestExercisePerformance(data, exercise.id);
-      const prevSets = previous?.sets ?? [];
       const count = Math.max(
         1,
         workout.exerciseSets?.[exercise.id] ?? exercise.plannedSets ?? 3
       );
 
-      const sets = Array.from({ length: count }, (_, idx) => {
-        const source =
-          prevSets[idx] ??
-          (prevSets.length > 0 ? prevSets[prevSets.length - 1] : null);
-
-        return {
-          id: `set-${exercise.id}-${idx + 1}`,
-          weight: source ? formatWeight(source.weight) : "",
-          reps: source ? String(source.reps) : "",
-          saved: false,
-          skipped: false,
-          savedWeight: null,
-          savedReps: null,
-          editing: false,
-        };
-      });
+      const sets = Array.from({ length: count }, (_, idx) => ({
+        id: `set-${exercise.id}-${idx + 1}`,
+        weight: "",
+        reps: "",
+        saved: false,
+        skipped: false,
+        savedWeight: null,
+        savedReps: null,
+        editing: false,
+      }));
 
       return {
         exerciseId: exercise.id,
@@ -88,6 +82,7 @@ function buildActiveSession(data, workoutId) {
         plannedSets: count,
         unit: exercise.unit ?? previous?.unit ?? "kg",
         skipped: false,
+        completed: false,
         note: "",
         sets,
       };
@@ -95,6 +90,7 @@ function buildActiveSession(data, workoutId) {
 
   return {
     id: `session-${now.getTime()}`,
+    draftFormat: 2,
     date: dateKey,
     startedAt: now.toISOString(),
     workoutId: workout.id,
@@ -157,6 +153,7 @@ function buildActiveSessionFromFinished(data, session) {
 
   return {
     id: session.id,
+    draftFormat: 2,
     editingSessionId: session.id,
     date: session.date,
     startedAt: session.startedAt ?? new Date().toISOString(),
@@ -422,25 +419,22 @@ function App() {
 
       for (const ex of draft.exercises) {
         const savedSets = ex.sets
-          .filter(
-            (s) =>
-              s.saved &&
-              typeof s.savedWeight === "number" &&
-              typeof s.savedReps === "number"
-          )
-          .map((s) => ({
-            weight: s.savedWeight,
-            reps: s.savedReps,
+          .map((s) => evaluateSetRow(s))
+          .filter((res) => res.status === "complete")
+          .map((res) => ({
+            weight: res.weight,
+            reps: res.reps,
           }));
+
+        // Leave exercises with no valid sets out of the session completely
+        if (savedSets.length === 0) {
+          continue;
+        }
 
         const skippedSets = ex.sets.filter((s) => s.skipped && !s.saved).length;
         const plannedSets = ex.plannedSets ?? ex.sets.length;
         const addedSets = Math.max(0, ex.sets.length - plannedSets);
         const isExerciseSkipped = Boolean(ex.skipped);
-
-        if (savedSets.length === 0 && !isExerciseSkipped && skippedSets === 0) {
-          continue;
-        }
 
         const record = {
           exerciseId: ex.exerciseId,
@@ -590,7 +584,7 @@ function App() {
     }));
   }
 
-  function handleDeleteSession(sessionId) {
+  const handleDeleteSession = useCallback((sessionId) => {
     commitData((current) => {
       const nextLogs = removeSessionLogs(current, sessionId);
       return {
@@ -600,7 +594,7 @@ function App() {
         exerciseLog: nextLogs.exerciseLog,
       };
     });
-  }
+  }, [commitData]);
 
   function handleLoadStarterSplit() {
     updateData((current) => {
@@ -652,7 +646,7 @@ function App() {
     navigateToView("Settings");
   }
 
-  function handleRememberChartExercise(exerciseId) {
+  const handleRememberChartExercise = useCallback((exerciseId) => {
     updateData((current) => ({
       ...current,
       settings: {
@@ -660,7 +654,7 @@ function App() {
         lastChartExerciseId: exerciseId,
       },
     }));
-  }
+  }, [updateData]);
 
   function navigateToView(nextKey) {
     const currentKey = settingsOpen ? "Settings" : activeTab;
@@ -798,7 +792,10 @@ function App() {
           >
             <Suspense fallback={null}>
               <StatsScreen
-                data={data}
+                sessionLog={data.sessionLog}
+                exerciseLog={data.exerciseLog}
+                exercises={data.exercises}
+                schedule={data.schedule}
                 rememberedChartExerciseId={data.settings?.lastChartExerciseId ?? null}
                 onRememberChartExercise={handleRememberChartExercise}
               />

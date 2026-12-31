@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -194,7 +194,7 @@ function renderCustomDot(props) {
   );
 }
 
-export function ExerciseProgressChart({
+export const ExerciseProgressChart = memo(function ExerciseProgressChart({
   exerciseLog = [],
   exercises = {},
   rememberedExerciseId = null,
@@ -564,4 +564,4 @@ export function ExerciseProgressChart({
       </ModalSheet>
     </div>
   );
-}
+});

@@ -7239,3 +7239,1334 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: auto 72px;
 }
+
+/* ==========================================================================
+   Refined Liquid Glass System (Adapted from GlassEffect / GlassDock / GlassButton)
+   - Dual directional inner specular rim (top-left bright bevel + bottom-right rim)
+   - Soft dual outer lift shadow + subtle static diagonal refraction sheen
+   - Smooth spring-inspired hover/tap easing (no layout shifts, GPU transform only)
+   - Balanced translucency (readable in both themes, zero SVG distortion filters)
+   - Light Theme: Blue & White glass | Dark Theme: Black & Yellow glass
+   ========================================================================== */
+
+:root {
+  --lg-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+  --lg-blur-overlay: blur(6px) saturate(1.18);
+
+  /* Dark Mode — Balanced Charcoal Glass with Subtle Yellow Accent Edge */
+  --glass-surface-stable: linear-gradient(
+      138deg,
+      rgba(255, 255, 255, 0.13) 0%,
+      rgba(255, 255, 255, 0.04) 36%,
+      rgba(24, 26, 30, 0.22) 72%,
+      rgba(250, 204, 21, 0.04) 100%
+    ),
+    rgba(28, 30, 35, 0.52);
+
+  --glass-card-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.22),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.11),
+    0 6px 10px -4px rgba(0, 0, 0, 0.38),
+    0 0 22px -6px rgba(0, 0, 0, 0.42);
+
+  --glass-hero-stable: linear-gradient(
+      136deg,
+      rgba(250, 204, 21, 0.12) 0%,
+      rgba(255, 255, 255, 0.1) 34%,
+      rgba(26, 28, 32, 0.26) 72%,
+      rgba(250, 204, 21, 0.05) 100%
+    ),
+    rgba(30, 32, 37, 0.56);
+
+  --glass-hero-shadow:
+    inset 1px 1px 0 rgba(254, 240, 138, 0.3),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(250, 204, 21, 0.22),
+    0 8px 14px -4px rgba(0, 0, 0, 0.44),
+    0 0 26px -6px rgba(0, 0, 0, 0.5);
+
+  --glass-float-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.28),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 8px 14px -4px rgba(0, 0, 0, 0.5),
+    0 0 28px -4px rgba(0, 0, 0, 0.56);
+
+  --glass-well-bg: linear-gradient(
+      180deg,
+      rgba(10, 11, 14, 0.46) 0%,
+      rgba(22, 24, 29, 0.34) 100%
+    );
+
+  --glass-well-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.36),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+
+  --glass-tooltip-bg: rgba(24, 26, 30, 0.84);
+  --nav-bg: rgba(22, 24, 28, 0.66);
+  --lg-surface: rgba(26, 28, 32, 0.72);
+  --lg-border: rgba(255, 255, 255, 0.18);
+}
+
+:root.light-theme,
+.app.light-theme {
+  /* Light Mode — Crisp Blue & White Glass (Readable, Balanced, Physical Depth) */
+  --glass-surface-stable: linear-gradient(
+      138deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(244, 249, 255, 0.56) 44%,
+      rgba(224, 237, 255, 0.48) 100%
+    );
+
+  --glass-card-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.94),
+    inset -1px -1px 0 rgba(191, 219, 254, 0.68),
+    inset 0 0 0 1px rgba(37, 99, 235, 0.2),
+    0 6px 10px -4px rgba(15, 23, 42, 0.1),
+    0 0 22px -6px rgba(37, 99, 235, 0.16);
+
+  --glass-hero-stable: linear-gradient(
+      136deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(235, 244, 255, 0.62) 48%,
+      rgba(215, 231, 255, 0.52) 100%
+    );
+
+  --glass-hero-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.98),
+    inset -1px -1px 0 rgba(147, 197, 253, 0.72),
+    inset 0 0 0 1px rgba(37, 99, 235, 0.28),
+    0 8px 14px -4px rgba(15, 23, 42, 0.12),
+    0 0 26px -6px rgba(37, 99, 235, 0.22);
+
+  --glass-float-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.98),
+    inset -1px -1px 0 rgba(191, 219, 254, 0.75),
+    inset 0 0 0 1px rgba(37, 99, 235, 0.24),
+    0 8px 16px -4px rgba(15, 23, 42, 0.14),
+    0 0 26px -4px rgba(30, 64, 175, 0.18);
+
+  --glass-well-bg: linear-gradient(
+      180deg,
+      rgba(214, 228, 248, 0.58) 0%,
+      rgba(234, 242, 253, 0.48) 100%
+    );
+
+  --glass-well-shadow:
+    inset 0 2px 4px rgba(15, 23, 42, 0.08),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(37, 99, 235, 0.22);
+
+  --glass-tooltip-bg: rgba(247, 251, 255, 0.88);
+  --nav-bg: rgba(244, 248, 255, 0.68);
+  --lg-surface: rgba(246, 250, 255, 0.78);
+  --lg-border: rgba(37, 99, 235, 0.28);
+}
+
+/* Apply unified Liquid Glass material to cards, workout panels, and analytics */
+.hero-card {
+  background: var(--glass-hero-stable);
+  box-shadow: var(--glass-hero-shadow);
+}
+
+.exercise-list,
+.plan-list,
+.plan-card,
+.stats-card,
+.progress-card,
+.pr-card,
+.resume-banner,
+.backup-footer-card,
+.history-exercise-card,
+.setting-row,
+.previous-card,
+.set-card,
+.empty-state {
+  background: var(--glass-surface-stable);
+  box-shadow: var(--glass-card-shadow);
+}
+
+/* Soft static diagonal reflection on Hero card (no SVG filter, zero animation loop) */
+.hero-card::before {
+  background: linear-gradient(
+    124deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.05) 26%,
+    transparent 50%
+  );
+}
+
+.light-theme .hero-card::before {
+  background: linear-gradient(
+    124deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.16) 28%,
+    transparent 52%
+  );
+}
+
+/* Floating dock, dialogs, search popup, MUI menus & toasts — lightweight CSS blur */
+.bottom-nav,
+.bottom-sheet,
+.bottom-sheet.is-centered,
+.lg-glass-material,
+.toast-item,
+.mui-glass-menu,
+.mui-glass-dialog,
+.light-theme .bottom-sheet,
+.light-theme .bottom-sheet.is-centered,
+.light-theme .lg-glass-material {
+  -webkit-backdrop-filter: var(--lg-blur-overlay);
+  backdrop-filter: var(--lg-blur-overlay);
+  box-shadow: var(--glass-float-shadow);
+}
+
+.bottom-nav {
+  background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.1) 0%,
+      rgba(255, 255, 255, 0.02) 100%
+    ),
+    var(--nav-bg);
+}
+
+.light-theme .bottom-nav {
+  background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.64) 0%,
+      rgba(232, 241, 255, 0.44) 100%
+    ),
+    var(--nav-bg);
+}
+
+/* Nested glass tiles with matching dual specular edge */
+.plan-ex-card,
+.cat-card,
+.library-row,
+.picker-option,
+.picker-ex-row,
+.history-set-row,
+.prev-set-chip,
+.prev-note-box,
+.picker-sets-bar,
+.lg-sets-row,
+.lg-result-row {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.16),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.light-theme .plan-ex-card,
+.light-theme .cat-card,
+.light-theme .library-row,
+.light-theme .picker-option,
+.light-theme .picker-ex-row,
+.light-theme .history-set-row,
+.light-theme .prev-set-chip,
+.light-theme .prev-note-box,
+.light-theme .picker-sets-bar,
+.light-theme .lg-sets-row,
+.light-theme .lg-result-row {
+  background: linear-gradient(
+    142deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(236, 244, 255, 0.54) 100%
+  );
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.96),
+    inset -1px -1px 0 rgba(191, 219, 254, 0.58),
+    inset 0 0 0 1px rgba(37, 99, 235, 0.18);
+}
+
+/* GlassButton-inspired glossy bevel & smooth springy hover/tap feel */
+.primary-button,
+.save-set-btn,
+.secondary-button,
+.hero-chip-action,
+.edit-plan-link,
+.plan-edit-pill,
+.cat-manage-btn,
+.icon-button,
+.nav-item,
+.picker-option,
+.picker-ex-row {
+  transition:
+    transform 240ms var(--lg-spring),
+    box-shadow 220ms ease,
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.primary-button,
+.save-set-btn {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.52),
+    inset -1px -1px 0 rgba(120, 53, 15, 0.22),
+    0 6px 12px -4px rgba(0, 0, 0, 0.44),
+    0 0 18px -6px rgba(250, 204, 21, 0.24);
+}
+
+.light-theme .primary-button,
+.light-theme .save-set-btn {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.46),
+    inset -1px -1px 0 rgba(15, 23, 42, 0.18),
+    0 6px 12px -4px rgba(37, 99, 235, 0.36),
+    0 0 18px -6px rgba(37, 99, 235, 0.26);
+}
+
+.secondary-button,
+.hero-chip-action,
+.edit-plan-link,
+.plan-edit-pill,
+.cat-manage-btn,
+.icon-button,
+.day-badge {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.22),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 4px 8px -4px rgba(0, 0, 0, 0.34);
+}
+
+.light-theme .secondary-button,
+.light-theme .hero-chip-action,
+.light-theme .edit-plan-link,
+.light-theme .plan-edit-pill,
+.light-theme .cat-manage-btn,
+.light-theme .icon-button,
+.light-theme .day-badge {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.98),
+    inset -1px -1px 0 rgba(191, 219, 254, 0.65),
+    inset 0 0 0 1px rgba(37, 99, 235, 0.22),
+    0 4px 8px -4px rgba(15, 23, 42, 0.1);
+}
+
+/* Tactile press feedback (matching GlassButton subtle scale-down) */
+.primary-button:active:not(:disabled),
+.save-set-btn:active:not(:disabled),
+.secondary-button:active:not(:disabled),
+.hero-chip-action:active:not(:disabled),
+.edit-plan-link:active:not(:disabled),
+.plan-edit-pill:active:not(:disabled),
+.cat-manage-btn:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.picker-option:active:not(:disabled),
+.picker-ex-row:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Smooth pointer hover elevation (desktop / trackpad only) */
+@media (hover: hover) and (pointer: fine) {
+  .primary-button:hover:not(:disabled),
+  .save-set-btn:hover:not(:disabled),
+  .secondary-button:hover:not(:disabled),
+  .hero-chip-action:hover:not(:disabled),
+  .edit-plan-link:hover:not(:disabled),
+  .plan-edit-pill:hover:not(:disabled),
+  .cat-manage-btn:hover:not(:disabled),
+  .icon-button:hover:not(:disabled) {
+    transform: translateY(-1px) scale(1.01);
+  }
+
+  .nav-item:not(.active):hover .nav-icon-wrap {
+    transform: scale(1.1);
+  }
+}
+
+/* Crisp fallback for older WebViews without backdrop-filter support */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav,
+  .bottom-sheet,
+  .bottom-sheet.is-centered,
+  .lg-glass-material,
+  .toast-item,
+  .mui-glass-menu,
+  .mui-glass-dialog,
+  .stats-card,
+  .progress-card,
+  .pr-card,
+  .hero-card,
+  .plan-card,
+  .setting-row,
+  .history-exercise-card,
+  .set-card,
+  .previous-card,
+  .resume-banner,
+  .backup-footer-card {
+    background: var(--surface) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  .bottom-nav,
+  .bottom-sheet,
+  .bottom-sheet.is-centered,
+  .lg-glass-material,
+  .toast-item,
+  .mui-glass-menu,
+  .mui-glass-dialog,
+  .stats-card,
+  .progress-card,
+  .pr-card,
+  .hero-card,
+  .plan-card,
+  .setting-row,
+  .history-exercise-card,
+  .set-card,
+  .previous-card,
+  .resume-banner,
+  .backup-footer-card {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--surface) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-button,
+  .save-set-btn,
+  .secondary-button,
+  .hero-chip-action,
+  .edit-plan-link,
+  .plan-edit-pill,
+  .cat-manage-btn,
+  .icon-button,
+  .nav-item,
+  .picker-option,
+  .picker-ex-row {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   Redesigned Assigned Workout Card (Rest Toggle + 2-Col Tile Grid + New Tile)
+   Tap targets >= 56px, mobile-first (360px+), <250ms motion, reduced-motion safe
+   ========================================================================== */
+
+.rest-toggle-row {
+  appearance: none;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border: 0;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  color: var(--text);
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 200ms ease, background 200ms ease;
+}
+
+.rest-toggle-row:active {
+  transform: scale(0.985);
+}
+
+.rest-toggle-row.is-on {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 1px var(--accent);
+}
+
+.rest-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rest-toggle-copy strong {
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.rest-toggle-copy .muted {
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.rest-switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  padding: 3px;
+  background: rgba(128, 134, 144, 0.36);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
+  flex-shrink: 0;
+  transition: background 200ms ease;
+}
+
+.light-theme .rest-switch {
+  background: rgba(30, 64, 175, 0.22);
+}
+
+.rest-switch.is-on {
+  background: var(--accent);
+}
+
+.rest-switch-thumb {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+  transform: translate3d(0, 0, 0);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background 200ms ease;
+}
+
+.rest-switch.is-on .rest-switch-thumb {
+  background: var(--accent-text);
+  transform: translate3d(20px, 0, 0);
+}
+
+.light-theme .rest-switch.is-on .rest-switch-thumb {
+  background: #FFFFFF;
+}
+
+.workout-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+  transition: opacity 200ms ease;
+}
+
+.workout-tile-grid.is-dimmed {
+  opacity: 0.4;
+}
+
+.workout-tile {
+  appearance: none;
+  position: relative;
+  min-height: 62px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  text-align: left;
+  color: var(--text);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 150ms ease,
+    background 200ms ease,
+    box-shadow 200ms ease,
+    color 200ms ease;
+}
+
+.light-theme .workout-tile {
+  color: #0F172A;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(234, 242, 254, 0.6) 100%
+  );
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(37, 99, 235, 0.24);
+}
+
+.workout-tile:active {
+  transform: scale(0.96);
+}
+
+.workout-tile.selected {
+  color: var(--accent-text);
+  background: var(--accent);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 0 0 1px var(--accent),
+    0 6px 14px -6px rgba(0, 0, 0, 0.38);
+}
+
+.light-theme .workout-tile.selected {
+  color: #FFFFFF;
+  background: var(--accent);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 0 0 1px var(--accent-strong),
+    0 6px 14px -6px rgba(37, 99, 235, 0.44);
+}
+
+.workout-tile-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--accent-text);
+}
+
+.light-theme .workout-tile.selected .workout-tile-check {
+  background: rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+}
+
+.workout-tile-name {
+  width: 100%;
+  padding-right: 20px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workout-tile-meta {
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.workout-tile.selected .workout-tile-meta {
+  color: var(--accent-text);
+  opacity: 0.82;
+}
+
+.new-workout-tile {
+  appearance: none;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--accent);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 150ms ease, background 200ms ease;
+}
+
+:root:not(.light-theme) .new-workout-tile {
+  color: var(--accent);
+}
+
+.new-workout-tile:active {
+  transform: scale(0.98);
+  background: var(--accent-soft);
+}
+
+.rest-picker-placeholder {
+  text-align: center;
+  padding: 28px 16px;
+}
+
+.rest-picker-placeholder p {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-toggle-row,
+  .rest-switch,
+  .rest-switch-thumb,
+  .workout-tile-grid,
+  .workout-tile,
+  .new-workout-tile {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Compact Assigned Workout Card (~50% height, inline Rest toggle, 48px tiles)
+   ========================================================================== */
+
+.assigned-compact-card {
+  padding: 14px 14px 14px;
+}
+
+.assigned-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  margin: -6px 0 6px;
+}
+
+.assigned-card-head .eyebrow {
+  margin: 0;
+}
+
+.rest-inline-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 180ms ease, transform 150ms ease;
+}
+
+.rest-inline-toggle.is-on {
+  color: var(--text);
+}
+
+.rest-inline-toggle:active {
+  transform: scale(0.96);
+}
+
+.rest-switch.is-compact {
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+}
+
+.rest-switch.is-compact .rest-switch-thumb {
+  width: 18px;
+  height: 18px;
+}
+
+.rest-switch.is-compact.is-on .rest-switch-thumb {
+  transform: translate3d(16px, 0, 0);
+}
+
+.workout-tile-grid.is-compact {
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.workout-tile.is-compact {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.workout-tile-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.workout-tile.is-compact .workout-tile-name {
+  width: auto;
+  padding-right: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workout-tile-count {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.workout-tile.is-compact.selected {
+  border: 0;
+  outline: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+
+.light-theme .workout-tile.is-compact.selected {
+  border: 0;
+  outline: none;
+  background: var(--accent);
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+.workout-tile.is-compact.selected .workout-tile-count {
+  color: var(--accent-text);
+  opacity: 0.78;
+}
+
+.light-theme .workout-tile.is-compact.selected .workout-tile-count {
+  color: #FFFFFF;
+  opacity: 0.82;
+}
+
+.workout-tile.is-compact .workout-tile-check {
+  position: static;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  background: transparent;
+  color: currentColor;
+}
+
+.new-workout-tile.is-compact {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 0.84rem;
+  gap: 6px;
+}
+
+.new-workout-tile.is-compact.is-full-row {
+  grid-column: 1 / -1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-inline-toggle {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Compact Live Workout Redesign (Fast One-Line Logging + Sticky Action Bar)
+   Tap targets >= 48px, 360px+, <250ms transitions, reduced-motion safe
+   ========================================================================== */
+
+.live-compact {
+  padding-bottom: calc(126px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+}
+
+.live-slide-in {
+  animation: liveSlideIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes liveSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.live-exercise-header.is-compact {
+  margin-bottom: 12px;
+}
+
+.live-exercise-header.is-compact .live-exercise-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.live-ex-heading {
+  margin: 0;
+  font-size: clamp(1.18rem, 5vw, 1.46rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Smaller kg | plates switch so the exercise name stays on one line */
+.unit-toggle.is-mini {
+  padding: 2px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.unit-toggle.is-mini button {
+  padding: 5px 9px;
+  min-height: 30px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+/* Slim expandable Last time bar */
+.last-time-bar {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  min-height: 44px;
+  border-radius: 14px;
+  background: var(--glass-surface-stable);
+  box-shadow: var(--glass-card-shadow);
+}
+
+.last-time-trigger {
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.last-time-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.last-time-load-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 150ms ease, background 180ms ease;
+}
+
+:root:not(.light-theme) .last-time-load-btn {
+  color: var(--accent);
+}
+
+.last-time-load-btn:active {
+  transform: scale(0.94);
+}
+
+.last-time-expand {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+  animation: panelReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.last-time-note {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+/* Column header row for compact sets */
+.compact-set-cols {
+  display: grid;
+  grid-template-columns: 28px minmax(64px, 1fr) 76px 68px;
+  gap: 8px;
+  padding: 0 12px 6px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-align: center;
+}
+
+.compact-set-cols span:nth-child(2) {
+  text-align: left;
+}
+
+.compact-sets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compact-set-swipe {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(220, 38, 38, 0.22);
+}
+
+.compact-set-delete-bg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FCA5A5;
+  pointer-events: none;
+}
+
+.compact-set-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 28px minmax(64px, 1fr) 76px 68px;
+  gap: 8px;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--glass-surface-stable);
+  box-shadow: var(--glass-card-shadow);
+  transition: transform 160ms ease, box-shadow 180ms ease;
+}
+
+.compact-set-swipe.is-complete .compact-set-row {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 1px var(--success-border),
+    0 6px 12px -6px rgba(0, 0, 0, 0.34);
+}
+
+.compact-set-swipe.is-incomplete .compact-set-row {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px var(--warning-border);
+}
+
+.compact-set-num {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--muted);
+  text-align: center;
+}
+
+.compact-set-swipe.is-complete .compact-set-num {
+  color: var(--accent-strong);
+}
+
+:root:not(.light-theme) .compact-set-swipe.is-complete .compact-set-num {
+  color: var(--accent);
+}
+
+.compact-set-prev {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 8px 2px;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compact-set-prev:active:not(.is-empty) {
+  color: var(--accent);
+}
+
+.compact-set-prev.is-empty {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.compact-set-input {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 6px;
+  text-align: center;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+  outline: none;
+}
+
+.compact-set-input::placeholder {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+.compact-set-input:focus {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.16),
+    inset 0 0 0 1.5px var(--accent),
+    0 0 0 3px var(--accent-soft);
+}
+
+.compact-add-set-row {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  border: 1.5px dashed var(--accent);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 150ms ease, background 180ms ease;
+}
+
+:root:not(.light-theme) .compact-add-set-row {
+  color: var(--accent);
+}
+
+.compact-add-set-row:active {
+  transform: scale(0.98);
+  background: var(--accent-soft);
+}
+
+.undo-set-banner {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--glass-tooltip-bg);
+  box-shadow: var(--glass-tooltip-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.84rem;
+}
+
+/* Sticky bottom bar with live summary + back + Next/Finish button */
+.live-sticky-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: min(100%, 480px);
+  z-index: 35;
+  padding: 10px 16px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  background: var(--nav-bg);
+  -webkit-backdrop-filter: var(--lg-blur-overlay);
+  backdrop-filter: var(--lg-blur-overlay);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 -10px 26px -14px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.light-theme .live-sticky-bar {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 -10px 24px -14px rgba(15, 23, 42, 0.18);
+}
+
+body.keyboard-open .live-sticky-bar {
+  display: none;
+}
+
+.live-record-line {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+}
+
+.live-sticky-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.live-sticky-back {
+  min-height: 52px;
+  width: 52px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+}
+
+.live-sticky-primary {
+  min-height: 52px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.finish-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+
+.finish-summary-stat {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--glass-well-bg);
+  box-shadow: var(--glass-well-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.finish-summary-stat strong {
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-slide-in,
+  .last-time-expand {
+    animation: none !important;
+  }
+  .last-time-load-btn,
+  .compact-set-row,
+  .compact-add-set-row {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Restored Original Set Cards (2 Equal Full-Width Inputs, Top-Right Remove)
+   No compact row, no swipe, no red tint at rest, >= 48px tap targets
+   ========================================================================== */
+
+.set-input-grid.is-two-col {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.set-card-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.prev-fill-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 6px 4px;
+  min-height: 36px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prev-fill-btn:active {
+  color: var(--accent);
+}
+
+.set-remove-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  min-width: 48px;
+  min-height: 48px;
+  margin: -12px -12px -12px -6px;
+  padding: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 160ms ease, transform 150ms ease;
+}
+
+.set-remove-btn:active {
+  transform: scale(0.92);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .set-remove-btn {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   60 FPS 2 GB RAM Android GPU Compositing Guard (Zero Animation Changes)
+   - Explicitly overrides earlier background-attachment: fixed rules to stop
+     full-screen software repaints on every scroll frame in Android WebView
+   - Isolates layout/style recalculation per card and bottom chrome
+   ========================================================================== */
+
+.app,
+.app.light-theme,
+.light-theme {
+  background-attachment: scroll !important;
+}
+
+.set-card,
+.history-exercise-card,
+.setting-row,
+.live-sticky-bar,
+.bottom-nav {
+  contain: layout style;
+}
+
+.topbar,
+.lg-search-panel {
+  will-change: auto;
+}

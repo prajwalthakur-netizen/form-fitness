@@ -1,10 +1,14 @@
+import { memo } from "react";
 import { ConsistencyCard } from "../components/ConsistencyCard.jsx";
 import { ExerciseProgressChart } from "../components/ExerciseProgressChart.jsx";
 import { PersonalRecordsList } from "../components/PersonalRecordsList.jsx";
 import { WeeklyVolumeCard } from "../components/WeeklyVolumeCard.jsx";
 
-export function StatsScreen({
-  data,
+export const StatsScreen = memo(function StatsScreen({
+  sessionLog,
+  exerciseLog,
+  exercises,
+  schedule,
   rememberedChartExerciseId,
   onRememberChartExercise,
 }) {
@@ -20,24 +24,24 @@ export function StatsScreen({
 
       <div className="stats-stack">
         <ConsistencyCard
-          sessionLog={data.sessionLog}
-          schedule={data.schedule}
+          sessionLog={sessionLog}
+          schedule={schedule}
         />
 
         <ExerciseProgressChart
-          exerciseLog={data.exerciseLog}
-          exercises={data.exercises}
+          exerciseLog={exerciseLog}
+          exercises={exercises}
           rememberedExerciseId={rememberedChartExerciseId}
           onRememberExercise={onRememberChartExercise}
         />
 
-        <WeeklyVolumeCard sessionLog={data.sessionLog} />
+        <WeeklyVolumeCard sessionLog={sessionLog} />
 
         <PersonalRecordsList
-          exerciseLog={data.exerciseLog}
-          exercises={data.exercises}
+          exerciseLog={exerciseLog}
+          exercises={exercises}
         />
       </div>
     </section>
   );
-}
+});

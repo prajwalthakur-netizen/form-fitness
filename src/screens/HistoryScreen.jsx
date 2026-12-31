@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Icon } from "../components/Icons.jsx";
 import { ModalSheet } from "../components/ModalSheet.jsx";
 import { useBackHandler } from "../utils/backHandler.js";
 import { formatDate, formatDuration } from "../utils/date.js";
 import { formatWeight } from "../utils/number.js";
 
-export function HistoryScreen({
+export const HistoryScreen = memo(function HistoryScreen({
   sessions,
   isActive = true,
   onEditSession,
@@ -255,4 +255,4 @@ export function HistoryScreen({
       )}
     </section>
   );
-}
+});

@@ -1,7 +1,7 @@
 import FormControl from "@mui/material/FormControl";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ExerciseSearchModal } from "../components/ExerciseSearchModal.jsx";
 import { Icon } from "../components/Icons.jsx";
 import { ModalSheet } from "../components/ModalSheet.jsx";
@@ -61,6 +61,8 @@ export function PlanScreen({ data, updateData, onLoadStarter, isActive = true })
   const [confirmDeleteWorkout, setConfirmDeleteWorkout] = useState(false);
   const [confirmRemoveExId, setConfirmRemoveExId] = useState(null);
   const [searchModalMode, setSearchModalMode] = useState(null); // null | "library" | "picker"
+  // UI-only memory so toggling Rest OFF restores the day's prior workout if available
+  const lastAssignedByDayRef = useRef({});
 
   const { showToast } = useToast();
 
@@ -996,7 +998,19 @@ export function PlanScreen({ data, updateData, onLoadStarter, isActive = true })
     (ex) => ex.name.trim().toLowerCase() === trimmedSearch
   );
 
+  const isRestDay = !selectedWorkoutId;
+
   function assignWorkout(workoutId) {
+    if (workoutId && workoutId === selectedWorkoutId) {
+      return;
+    }
+    if (!workoutId && selectedWorkoutId) {
+      lastAssignedByDayRef.current[editingDay] = selectedWorkoutId;
+    }
+    if (workoutId) {
+      lastAssignedByDayRef.current[editingDay] = workoutId;
+    }
+
     updateData((current) => {
       const schedule = [...current.schedule];
       schedule[editingDay] = workoutId || null;
@@ -1010,6 +1024,27 @@ export function PlanScreen({ data, updateData, onLoadStarter, isActive = true })
         ? `${WEEKDAYS[editingDay]} updated to ${data.workouts[workoutId]?.name || "workout"}.`
         : `${WEEKDAYS[editingDay]} set to Rest Day.`
     );
+  }
+
+  function handleToggleRestDay() {
+    if (!isRestDay) {
+      assignWorkout("");
+      return;
+    }
+
+    const rememberedId = lastAssignedByDayRef.current[editingDay];
+    const fallbackId =
+      rememberedId && data.workouts[rememberedId]
+        ? rememberedId
+        : allWorkouts[0]?.id ?? "";
+
+    if (fallbackId) {
+      assignWorkout(fallbackId);
+    } else {
+      setCreatingWorkout(true);
+      setNewWorkoutName("");
+      showNotice("Create a workout to turn this into a training day.");
+    }
   }
 
   function handleCreateWorkout(event) {
@@ -1262,37 +1297,72 @@ export function PlanScreen({ data, updateData, onLoadStarter, isActive = true })
       </div>
 
       {/* Assign workout card */}
-      <div className="plan-card">
-        <p className="eyebrow">ASSIGNED WORKOUT</p>
-
-        <div className="workout-chip-grid">
+      <div className="plan-card assigned-compact-card">
+        <div className="assigned-card-head">
+          <p className="eyebrow">ASSIGNED WORKOUT</p>
           <button
             type="button"
-            className={`workout-chip ${selectedWorkoutId === "" ? "selected" : ""}`}
-            onClick={() => assignWorkout("")}
+            role="switch"
+            aria-checked={isRestDay}
+            aria-label="Rest day"
+            className={`rest-inline-toggle ${isRestDay ? "is-on" : ""}`}
+            onClick={handleToggleRestDay}
           >
-            Rest Day
+            <span className="rest-inline-label">Rest day</span>
+            <span className={`rest-switch is-compact ${isRestDay ? "is-on" : ""}`} aria-hidden="true">
+              <span className="rest-switch-thumb" />
+            </span>
           </button>
-          {allWorkouts.map((workout) => (
-            <button
-              key={workout.id}
-              type="button"
-              className={`workout-chip ${selectedWorkoutId === workout.id ? "selected" : ""}`}
-              onClick={() => assignWorkout(workout.id)}
-            >
-              {workout.name || "Untitled"}
-            </button>
-          ))}
+        </div>
+
+        <div
+          className={`workout-tile-grid is-compact ${isRestDay ? "is-dimmed" : ""}`}
+          role="radiogroup"
+          aria-label="Choose a workout"
+        >
+          {allWorkouts.map((workout) => {
+            const isSelected = selectedWorkoutId === workout.id;
+            const exCount = workout.exerciseIds.filter(
+              (id) => data.exercises[id]
+            ).length;
+
+            return (
+              <button
+                key={workout.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                aria-label={`${workout.name || "Untitled"}, ${exCount} ${exCount === 1 ? "exercise" : "exercises"}`}
+                className={`workout-tile is-compact ${isSelected ? "selected" : ""}`}
+                onClick={() => assignWorkout(workout.id)}
+              >
+                <span className="workout-tile-line">
+                  <span className="workout-tile-name">
+                    {workout.name || "Untitled"}
+                  </span>
+                  <span className="workout-tile-count">· {exCount}</span>
+                </span>
+                {isSelected && (
+                  <span className="workout-tile-check" aria-hidden="true">
+                    <Icon name="check" size={14} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
           <button
             type="button"
-            className="workout-chip add-chip"
+            className={`new-workout-tile is-compact ${
+              allWorkouts.length % 2 === 0 ? "is-full-row" : ""
+            }`}
             onClick={() => {
               setCreatingWorkout(!creatingWorkout);
               setNewWorkoutName("");
             }}
           >
-            <Icon name="plus" size={14} />
-            New workout
+            <Icon name={creatingWorkout ? "close" : "plus"} size={15} />
+            <span>{creatingWorkout ? "Cancel" : "New workout"}</span>
           </button>
         </div>
 
@@ -1313,6 +1383,12 @@ export function PlanScreen({ data, updateData, onLoadStarter, isActive = true })
           </form>
         )}
       </div>
+
+      {isRestDay && (
+        <div className="plan-card rest-picker-placeholder">
+          <p className="muted">Rest day, nothing to plan</p>
+        </div>
+      )}
 
       {selectedWorkout && (
         <>

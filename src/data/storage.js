@@ -87,6 +87,44 @@ export async function requestPersistentStorage() {
   }
 }
 
+function sanitizeLegacyActiveDraft(activeSession) {
+  if (!activeSession || typeof activeSession !== "object") {
+    return null;
+  }
+
+  if (activeSession.draftFormat === 2) {
+    return activeSession;
+  }
+
+  // Old draft created when pre-filling was active: clear unsaved pre-filled values
+  // while preserving actually-saved sets, notes, and workout structure.
+  const exercises = Array.isArray(activeSession.exercises)
+    ? activeSession.exercises.map((ex) => ({
+        ...ex,
+        sets: Array.isArray(ex.sets)
+          ? ex.sets.map((s) =>
+              s && s.saved
+                ? s
+                : {
+                    ...s,
+                    weight: "",
+                    reps: "",
+                    saved: false,
+                    savedWeight: null,
+                    savedReps: null,
+                  }
+            )
+          : [],
+      }))
+    : [];
+
+  return {
+    ...activeSession,
+    draftFormat: 2,
+    exercises,
+  };
+}
+
 export function initializeData() {
   const data = loadData();
   const migratedCategories = migrateCategoriesData(data);
@@ -96,9 +134,15 @@ export function initializeData() {
   const migratedLogs = migrateLogsData(seededData, DATA_VERSION);
   const cleanedData = cleanupExpiredSessions(migratedLogs);
 
-  if (cleanedData !== data) {
-    saveData(cleanedData);
+  const sanitizedDraft = sanitizeLegacyActiveDraft(cleanedData.activeSession);
+  const finalData =
+    sanitizedDraft !== cleanedData.activeSession
+      ? { ...cleanedData, activeSession: sanitizedDraft }
+      : cleanedData;
+
+  if (finalData !== data) {
+    saveData(finalData);
   }
 
-  return cleanedData;
+  return finalData;
 }

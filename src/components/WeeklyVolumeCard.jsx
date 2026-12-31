@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -51,7 +51,7 @@ function VolumeTooltip({ active, payload }) {
   );
 }
 
-export function WeeklyVolumeCard({ sessionLog = [] }) {
+export const WeeklyVolumeCard = memo(function WeeklyVolumeCard({ sessionLog = [] }) {
   const [weeksCount, setWeeksCount] = useState(8);
 
   const stats = useMemo(
@@ -223,4 +223,4 @@ export function WeeklyVolumeCard({ sessionLog = [] }) {
       </p>
     </div>
   );
-}
+});

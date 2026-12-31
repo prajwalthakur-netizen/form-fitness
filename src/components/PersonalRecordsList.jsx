@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import {
   computePersonalRecords,
   formatE1RM,
@@ -8,7 +8,7 @@ import { formatDate } from "../utils/date.js";
 import { formatWeight } from "../utils/number.js";
 import { Icon } from "./Icons.jsx";
 
-export function PersonalRecordsList({ exerciseLog = [], exercises = {} }) {
+export const PersonalRecordsList = memo(function PersonalRecordsList({ exerciseLog = [], exercises = {} }) {
   const [expandedId, setExpandedId] = useState(null);
 
   const records = useMemo(
@@ -153,4 +153,4 @@ export function PersonalRecordsList({ exerciseLog = [], exercises = {} }) {
       </div>
     </div>
   );
-}
+});

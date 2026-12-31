@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { computeConsistencyStats } from "../data/stats.js";
 import { formatDate } from "../utils/date.js";
 
 const ROW_LABELS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
-export function ConsistencyCard({ sessionLog = [], schedule = [] }) {
+export const ConsistencyCard = memo(function ConsistencyCard({ sessionLog = [], schedule = [] }) {
   const [selectedDate, setSelectedDate] = useState(null);
 
   const stats = useMemo(
@@ -137,4 +137,4 @@ export function ConsistencyCard({ sessionLog = [], schedule = [] }) {
       )}
     </div>
   );
-}
+});
