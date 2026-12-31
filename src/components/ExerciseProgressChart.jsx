@@ -177,17 +177,17 @@ function renderCustomDot(props) {
           cx={cx}
           cy={cy}
           r={8}
-          fill="rgba(110, 231, 183, 0.16)"
-          stroke="#6EE7B7"
-          strokeWidth={1.5}
+          fill="var(--accent-soft, rgba(250, 204, 21, 0.18))"
+          stroke="var(--accent, #FACC15)"
+          strokeWidth={1.6}
         />
       )}
       <circle
         cx={cx}
         cy={cy}
         r={4.2}
-        fill={isPR ? "#6EE7B7" : "#0C3334"}
-        stroke={isPR ? "#F8FCFB" : "var(--text, #EAF3F1)"}
+        fill={isPR ? "var(--accent, #FACC15)" : "var(--bg, #111214)"}
+        stroke={isPR ? "var(--accent-text, #141416)" : "var(--accent, #FACC15)"}
         strokeWidth={2}
       />
     </g>
@@ -465,7 +465,7 @@ export function ExerciseProgressChart({
                   <CartesianGrid
                     strokeDasharray="3 4"
                     vertical={false}
-                    stroke="rgba(234, 243, 241, 0.14)"
+                    stroke="var(--chart-grid, rgba(167, 173, 183, 0.2))"
                   />
                   <XAxis
                     dataKey="ts"
@@ -475,7 +475,7 @@ export function ExerciseProgressChart({
                     tickFormatter={formatTimestampShort}
                     tick={{ fill: "var(--muted)", fontSize: 10 }}
                     tickLine={false}
-                    axisLine={{ stroke: "rgba(234, 243, 241, 0.18)" }}
+                    axisLine={{ stroke: "var(--chart-grid, rgba(167, 173, 183, 0.24))" }}
                     tickCount={4}
                   />
                   <YAxis
@@ -488,18 +488,18 @@ export function ExerciseProgressChart({
                   />
                   <Tooltip
                     content={<ProgressTooltip isBodyweight={isBodyweight} />}
-                    cursor={{ stroke: "rgba(234, 243, 241, 0.25)", strokeDasharray: "3 3" }}
+                    cursor={{ stroke: "var(--accent, #FACC15)", strokeOpacity: 0.4, strokeDasharray: "3 3" }}
                   />
                   <Line
                     type="monotone"
                     dataKey="value"
-                    stroke="var(--text, #EAF3F1)"
-                    strokeWidth={2.4}
+                    stroke="var(--accent, #FACC15)"
+                    strokeWidth={2.5}
                     dot={renderCustomDot}
                     activeDot={{
                       r: 6,
-                      fill: "#F8FCFB",
-                      stroke: "#6EE7B7",
+                      fill: "var(--accent, #FACC15)",
+                      stroke: "var(--bg, #111214)",
                       strokeWidth: 2,
                     }}
                     isAnimationActive={!reducedMotion}

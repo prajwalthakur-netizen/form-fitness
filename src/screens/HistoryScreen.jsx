@@ -5,11 +5,16 @@ import { useBackHandler } from "../utils/backHandler.js";
 import { formatDate, formatDuration } from "../utils/date.js";
 import { formatWeight } from "../utils/number.js";
 
-export function HistoryScreen({ sessions, onEditSession, onDeleteSession }) {
+export function HistoryScreen({
+  sessions,
+  isActive = true,
+  onEditSession,
+  onDeleteSession,
+}) {
   const [selectedId, setSelectedId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
-  useBackHandler(Boolean(selectedId), () => {
+  useBackHandler(isActive && Boolean(selectedId), () => {
     setSelectedId(null);
     return true;
   });
@@ -191,12 +196,12 @@ export function HistoryScreen({ sessions, onEditSession, onDeleteSession }) {
 
   return (
     <section className="screen view-enter" key="history-list">
-      <p className="eyebrow">LAST 21 DAYS</p>
+      <p className="eyebrow">LAST 35 DAYS</p>
       <h1>
         History<span className="brand-dot">.</span>
       </h1>
       <p className="muted">
-        Completed sessions from the latest 21 calendar days. Older records clean up automatically.
+        Completed sessions from the latest 35 calendar days (5 weeks). Older records clean up automatically.
       </p>
 
       {sorted.length === 0 ? (

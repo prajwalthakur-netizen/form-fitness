@@ -19,7 +19,7 @@ export function getRecentDateCutoff(date = new Date()) {
     date.getDate()
   );
 
-  cutoff.setDate(cutoff.getDate() - 20);
+  cutoff.setDate(cutoff.getDate() - 34);
 
   return getLocalDateKey(cutoff);
 }

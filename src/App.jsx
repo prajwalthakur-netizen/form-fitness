@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ThemeProvider, createTheme } from "@mui/material/styles";
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Icon } from "./components/Icons.jsx";
 import { ModalSheet } from "./components/ModalSheet.jsx";
 import { createStarterSplitData } from "./data/defaults.js";
@@ -9,12 +18,30 @@ import {
   removeSessionLogs,
   upsertSessionLogs,
 } from "./data/logs.js";
-import { HistoryScreen } from "./screens/HistoryScreen.jsx";
-import { LiveWorkoutScreen } from "./screens/LiveWorkoutScreen.jsx";
-import { PlanScreen } from "./screens/PlanScreen.jsx";
-import { SettingsScreen } from "./screens/SettingsScreen.jsx";
-import { StatsScreen } from "./screens/StatsScreen.jsx";
 import { TodayScreen } from "./screens/TodayScreen.jsx";
+
+// Lazy-load secondary screens & heavy libraries (Recharts / MUI Dialog)
+// to keep cold-start parse time and RAM low on 2 GB Android devices.
+const HistoryScreen = lazy(() =>
+  import("./screens/HistoryScreen.jsx").then((m) => ({ default: m.HistoryScreen }))
+);
+const StatsScreen = lazy(() =>
+  import("./screens/StatsScreen.jsx").then((m) => ({ default: m.StatsScreen }))
+);
+const PlanScreen = lazy(() =>
+  import("./screens/PlanScreen.jsx").then((m) => ({ default: m.PlanScreen }))
+);
+const SettingsScreen = lazy(() =>
+  import("./screens/SettingsScreen.jsx").then((m) => ({ default: m.SettingsScreen }))
+);
+const LiveWorkoutScreen = lazy(() =>
+  import("./screens/LiveWorkoutScreen.jsx").then((m) => ({ default: m.LiveWorkoutScreen }))
+);
+const BackupReminderDialog = lazy(() =>
+  import("./components/BackupReminderDialog.jsx").then((m) => ({
+    default: m.BackupReminderDialog,
+  }))
+);
 import { useFitness } from "./state/StoreContext.jsx";
 import { useBackHandler } from "./utils/backHandler.js";
 import { getLocalDateKey, getWeekdayIndex } from "./utils/date.js";
@@ -145,6 +172,27 @@ function getDateFromKey(dateKey) {
   return new Date(y, m - 1, d);
 }
 
+const BACKUP_REMINDER_INTERVAL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function parseIsoMs(isoString) {
+  if (!isoString) return 0;
+  const ms = new Date(isoString).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function shouldShowBackupReminder(settings, nowMs = Date.now()) {
+  const lastBackupMs = parseIsoMs(settings?.lastBackupAt);
+  const lastReminderMs = parseIsoMs(settings?.lastBackupReminderAt);
+
+  // Never backed up and never reminded -> show initial reminder
+  if (lastBackupMs === 0 && lastReminderMs === 0) {
+    return true;
+  }
+
+  const latestRefMs = Math.max(lastBackupMs, lastReminderMs);
+  return nowMs - latestRefMs >= BACKUP_REMINDER_INTERVAL_MS;
+}
+
 function App() {
   const { data, updateData, commitData, replaceData } = useFitness();
   const [activeTab, setActiveTab] = useState("Today");
@@ -159,8 +207,47 @@ function App() {
 
   const navRef = useRef(null);
   const pillRef = useRef(null);
+  const scrollPositionsRef = useRef({
+    Today: 0,
+    History: 0,
+    Stats: 0,
+    Plan: 0,
+    Settings: 0,
+  });
 
   const todayIndex = getWeekdayIndex(getDateFromKey(todayKey));
+  const theme = data.settings?.theme === "light" ? "light" : "dark";
+  const isLightTheme = theme === "light";
+
+  const muiTheme = useMemo(
+    () =>
+      createTheme({
+        palette: {
+          mode: isLightTheme ? "light" : "dark",
+          primary: {
+            main: isLightTheme ? "#2563EB" : "#FACC15",
+            contrastText: isLightTheme ? "#FFFFFF" : "#141416",
+          },
+          background: {
+            default: isLightTheme ? "#DCE7F7" : "#111214",
+            paper: isLightTheme ? "#F7FAFF" : "#1D1F23",
+          },
+          text: {
+            primary: isLightTheme ? "#0F172A" : "#F5F5F4",
+            secondary: isLightTheme ? "#3B4D66" : "#A8A8A2",
+          },
+        },
+        shape: { borderRadius: 16 },
+        typography: { fontFamily: "inherit" },
+      }),
+    [isLightTheme]
+  );
+
+  const [backupReminderOpen, setBackupReminderOpen] = useState(() =>
+    shouldShowBackupReminder(data.settings)
+  );
+  // Mount each tab only once visited, then keep mounted to preserve scroll & UI state
+  const [visitedTabs, setVisitedTabs] = useState(() => ({ Today: true }));
 
   // Automatically roll over at local midnight and when app returns to foreground
   useEffect(() => {
@@ -216,30 +303,30 @@ function App() {
     overrideState.date === todayKey ? overrideState.workoutId : undefined;
 
   useEffect(() => {
-    document.documentElement.classList.remove("light-theme");
+    document.documentElement.classList.toggle("light-theme", isLightTheme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", "#1B3434");
+      meta.setAttribute("content", isLightTheme ? "#DCE7F7" : "#111214");
     }
     if (typeof window !== "undefined" && window.FormNative?.setTheme) {
-      window.FormNative.setTheme(false);
+      window.FormNative.setTheme(isLightTheme);
     }
-  }, []);
+  }, [isLightTheme]);
 
   // Root-level Android back button navigation (LIFO stack handles sheets/sub-views first)
   useBackHandler(inLiveWorkout && Boolean(data.activeSession), () => {
     setInLiveWorkout(false);
-    setActiveTab("Today");
+    navigateToView("Today");
     return true;
   });
 
   useBackHandler(settingsOpen && !inLiveWorkout, () => {
-    setSettingsOpen(false);
+    navigateToView("Today");
     return true;
   });
 
   useBackHandler(!settingsOpen && !inLiveWorkout && activeTab !== "Today", () => {
-    setActiveTab("Today");
+    navigateToView("Today");
     return true;
   });
 
@@ -254,18 +341,22 @@ function App() {
     const session = buildActiveSession(data, workoutId);
     if (!session || session.exercises.length === 0) return;
 
+    scrollPositionsRef.current[activeNavKey] = window.scrollY;
     updateData((current) => ({
       ...current,
       activeSession: session,
     }));
     setSettingsOpen(false);
     setInLiveWorkout(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function handleResumeWorkout() {
     if (!data.activeSession) return;
+    scrollPositionsRef.current[activeNavKey] = window.scrollY;
     setSettingsOpen(false);
     setInLiveWorkout(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function handleEditFinishedSession(session) {
@@ -273,12 +364,14 @@ function App() {
     const draft = buildActiveSessionFromFinished(data, session);
     if (!draft || draft.exercises.length === 0) return;
 
+    scrollPositionsRef.current[activeNavKey] = window.scrollY;
     updateData((current) => ({
       ...current,
       activeSession: draft,
     }));
     setSettingsOpen(false);
     setInLiveWorkout(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function handleUpdateActiveSession(updater) {
@@ -522,13 +615,41 @@ function App() {
   }
 
   function handleMarkBackedUp() {
+    const nowIso = new Date().toISOString();
     updateData((current) => ({
       ...current,
       settings: {
         ...current.settings,
-        lastBackupAt: new Date().toISOString(),
+        lastBackupAt: nowIso,
+        lastBackupReminderAt: nowIso,
       },
     }));
+    setBackupReminderOpen(false);
+  }
+
+  function handleDismissBackupReminder() {
+    const nowIso = new Date().toISOString();
+    updateData((current) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        lastBackupReminderAt: nowIso,
+      },
+    }));
+    setBackupReminderOpen(false);
+  }
+
+  function handleContinueBackupReminder() {
+    const nowIso = new Date().toISOString();
+    updateData((current) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        lastBackupReminderAt: nowIso,
+      },
+    }));
+    setBackupReminderOpen(false);
+    navigateToView("Settings");
   }
 
   function handleRememberChartExercise(exerciseId) {
@@ -541,8 +662,38 @@ function App() {
     }));
   }
 
+  function navigateToView(nextKey) {
+    const currentKey = settingsOpen ? "Settings" : activeTab;
+    if (nextKey === currentKey) return;
+    scrollPositionsRef.current[currentKey] = window.scrollY;
+    setVisitedTabs((prev) => (prev[nextKey] ? prev : { ...prev, [nextKey]: true }));
+    if (nextKey === "Settings") {
+      setSettingsOpen(true);
+    } else {
+      setSettingsOpen(false);
+      setActiveTab(nextKey);
+    }
+  }
+
+  function handleToggleTheme() {
+    updateData((current) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        theme: current.settings?.theme === "light" ? "dark" : "light",
+      },
+    }));
+  }
+
   const showLive = inLiveWorkout && data.activeSession;
   const activeNavKey = settingsOpen ? "Settings" : activeTab;
+
+  // Restore saved scroll position when returning to a tab
+  useLayoutEffect(() => {
+    if (showLive) return;
+    const savedY = scrollPositionsRef.current[activeNavKey] ?? 0;
+    window.scrollTo({ top: savedY, behavior: "instant" });
+  }, [activeNavKey, showLive]);
 
   // Measure active tab and slide the shared pill via GPU transform (layoutId-style)
   useLayoutEffect(() => {
@@ -565,32 +716,47 @@ function App() {
   }, [activeNavKey, showLive]);
 
   return (
-    <div className="app">
-      <main
-        className={`main-content ${showLive ? "live-main" : ""}`}
-        key={showLive ? "live" : settingsOpen ? "settings" : activeTab}
-      >
-        {showLive ? (
-          <LiveWorkoutScreen
-            data={data}
-            activeSession={data.activeSession}
-            onUpdateSession={handleUpdateActiveSession}
-            onChangeExerciseUnit={handleChangeExerciseUnit}
-            onFinishSession={handleFinishWorkout}
-            onDiscardSession={handleDiscardActive}
-            onExitToToday={() => {
-              setInLiveWorkout(false);
-              setActiveTab("Today");
-            }}
-          />
-        ) : settingsOpen ? (
-          <SettingsScreen
-            data={data}
-            onMarkBackedUp={handleMarkBackedUp}
-            onReplaceData={replaceData}
-            onBack={() => setSettingsOpen(false)}
-          />
-        ) : activeTab === "Today" ? (
+    <ThemeProvider theme={muiTheme}>
+      <div className={`app ${isLightTheme ? "light-theme" : ""}`}>
+      <main className={`main-content ${showLive ? "live-main" : ""}`}>
+        {showLive && (
+          <Suspense fallback={null}>
+            <LiveWorkoutScreen
+              data={data}
+              activeSession={data.activeSession}
+              onUpdateSession={handleUpdateActiveSession}
+              onChangeExerciseUnit={handleChangeExerciseUnit}
+              onFinishSession={handleFinishWorkout}
+              onDiscardSession={handleDiscardActive}
+              onExitToToday={() => {
+                setInLiveWorkout(false);
+                navigateToView("Today");
+              }}
+            />
+          </Suspense>
+        )}
+
+        {visitedTabs.Settings && (
+          <div
+            className="tab-panel view-enter"
+            hidden={showLive || activeNavKey !== "Settings"}
+          >
+            <Suspense fallback={null}>
+              <SettingsScreen
+                data={data}
+                onToggleTheme={handleToggleTheme}
+                onMarkBackedUp={handleMarkBackedUp}
+                onReplaceData={replaceData}
+                onBack={() => navigateToView("Today")}
+              />
+            </Suspense>
+          </div>
+        )}
+
+        <div
+          className="tab-panel view-enter"
+          hidden={showLive || activeNavKey !== "Today"}
+        >
           <TodayScreen
             data={data}
             todayKey={todayKey}
@@ -604,27 +770,56 @@ function App() {
             onSkipToday={handleSkipTodayWorkout}
             onUndoSkipToday={handleUndoSkipToday}
             onLoadStarter={handleLoadStarterSplit}
-            onGoToHistory={() => setActiveTab("History")}
-            onGoToPlan={() => setActiveTab("Plan")}
+            onGoToHistory={() => navigateToView("History")}
+            onGoToPlan={() => navigateToView("Plan")}
           />
-        ) : activeTab === "History" ? (
-          <HistoryScreen
-            sessions={data.sessions}
-            onEditSession={handleEditFinishedSession}
-            onDeleteSession={handleDeleteSession}
-          />
-        ) : activeTab === "Stats" ? (
-          <StatsScreen
-            data={data}
-            rememberedChartExerciseId={data.settings?.lastChartExerciseId ?? null}
-            onRememberChartExercise={handleRememberChartExercise}
-          />
-        ) : (
-          <PlanScreen
-            data={data}
-            updateData={updateData}
-            onLoadStarter={handleLoadStarterSplit}
-          />
+        </div>
+
+        {visitedTabs.History && (
+          <div
+            className="tab-panel view-enter"
+            hidden={showLive || activeNavKey !== "History"}
+          >
+            <Suspense fallback={null}>
+              <HistoryScreen
+                sessions={data.sessions}
+                isActive={!showLive && activeNavKey === "History"}
+                onEditSession={handleEditFinishedSession}
+                onDeleteSession={handleDeleteSession}
+              />
+            </Suspense>
+          </div>
+        )}
+
+        {visitedTabs.Stats && (
+          <div
+            className="tab-panel view-enter"
+            hidden={showLive || activeNavKey !== "Stats"}
+          >
+            <Suspense fallback={null}>
+              <StatsScreen
+                data={data}
+                rememberedChartExerciseId={data.settings?.lastChartExerciseId ?? null}
+                onRememberChartExercise={handleRememberChartExercise}
+              />
+            </Suspense>
+          </div>
+        )}
+
+        {visitedTabs.Plan && (
+          <div
+            className="tab-panel view-enter"
+            hidden={showLive || activeNavKey !== "Plan"}
+          >
+            <Suspense fallback={null}>
+              <PlanScreen
+                data={data}
+                updateData={updateData}
+                onLoadStarter={handleLoadStarterSplit}
+                isActive={!showLive && activeNavKey === "Plan"}
+              />
+            </Suspense>
+          </div>
         )}
       </main>
 
@@ -657,14 +852,7 @@ function App() {
                   className={`nav-item nav-item-${item.icon} ${isActive ? "active" : ""}`}
                   aria-label={item.label}
                   aria-current={isActive ? "page" : undefined}
-                  onClick={() => {
-                    if (item.label === "Settings") {
-                      setSettingsOpen(true);
-                    } else {
-                      setSettingsOpen(false);
-                      setActiveTab(item.label);
-                    }
-                  }}
+                  onClick={() => navigateToView(item.label)}
                 >
                   <span className="nav-icon-wrap" aria-hidden="true">
                     <Icon name={item.icon} size={20} />
@@ -709,7 +897,17 @@ function App() {
           Nice!
         </button>
       </ModalSheet>
-    </div>
+      {backupReminderOpen && !showLive && (
+        <Suspense fallback={null}>
+          <BackupReminderDialog
+            open
+            onContinue={handleContinueBackupReminder}
+            onCancel={handleDismissBackupReminder}
+          />
+        </Suspense>
+      )}
+      </div>
+    </ThemeProvider>
   );
 }
 

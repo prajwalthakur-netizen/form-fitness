@@ -16,10 +16,12 @@ import { formatDaysAgo } from "../utils/date.js";
 
 export function SettingsScreen({
   data,
+  onToggleTheme,
   onMarkBackedUp,
   onReplaceData,
   onBack,
 }) {
+  const isLight = data.settings?.theme === "light";
   const fileInputRef = useRef(null);
   const [pendingImport, setPendingImport] = useState(null);
   const { showToast } = useToast();
@@ -129,6 +131,33 @@ export function SettingsScreen({
       </h1>
 
       <div className="settings-group">
+        <p className="eyebrow">APPEARANCE</p>
+        <div className="setting-row">
+          <div className="setting-icon">
+            <Icon name={isLight ? "sun" : "moon"} size={20} />
+          </div>
+          <div className="setting-info">
+            <strong>{isLight ? "Light mode" : "Dark mode"}</strong>
+            <span className="muted">
+              {isLight
+                ? "Blue & white frosted glass"
+                : "Black & yellow frosted glass"}
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isLight}
+            aria-label="Toggle light mode"
+            className={`theme-switch ${isLight ? "is-light" : ""}`}
+            onClick={onToggleTheme}
+          >
+            <span className="theme-switch-thumb" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="settings-group">
         <p className="eyebrow">BACKUP &amp; RESTORE</p>
 
         <div className="setting-card-stack">
@@ -186,7 +215,7 @@ export function SettingsScreen({
           <div className="setting-info">
             <strong>Stored on this device</strong>
             <span className="muted">
-              No account, no cloud, works offline. Keeps 21 days of session history.
+              No account, no cloud, works offline. Keeps 35 days of session history.
             </span>
           </div>
         </div>

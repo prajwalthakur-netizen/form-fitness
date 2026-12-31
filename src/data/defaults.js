@@ -37,6 +37,7 @@ export function createEmptyData() {
     settings: {
       theme: "dark",
       lastBackupAt: null,
+      lastBackupReminderAt: null,
       lastChartExerciseId: null,
     },
   };

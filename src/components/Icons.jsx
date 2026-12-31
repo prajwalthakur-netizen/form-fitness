@@ -10,17 +10,17 @@ export function BrandLogo({ size = 24 }) {
       {/* Left ascending pillar (strength & stability) */}
       <path
         d="M15 14C15 11.7909 16.7909 10 19 10H27V50C27 52.2091 25.2091 54 23 54H15V14Z"
-        fill="#EAF3F1"
+        fill="currentColor"
       />
       {/* Top horizontal wing (forward motion) */}
       <path
         d="M27 10H49C51.2091 10 53 11.7909 53 14V18C53 20.2091 51.2091 22 49 22H27V10Z"
-        fill="#EAF3F1"
+        fill="currentColor"
       />
       {/* Middle kinetic bar (balance & form) */}
       <path
         d="M27 29H43C45.2091 29 47 30.7909 47 33V35C47 37.2091 45.2091 39 43 39H27V29Z"
-        fill="#7DA8A2"
+        fill="var(--accent, #FACC15)"
       />
     </svg>
   );

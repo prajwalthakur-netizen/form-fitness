@@ -1,3 +1,6 @@
+import FormControl from "@mui/material/FormControl";
+import MenuItem from "@mui/material/MenuItem";
+import Select from "@mui/material/Select";
 import { useState } from "react";
 import { ExerciseSearchModal } from "../components/ExerciseSearchModal.jsx";
 import { Icon } from "../components/Icons.jsx";
@@ -28,7 +31,7 @@ function findMatchingHistoryId(lastPerformance, name) {
   return match?.exerciseId ?? null;
 }
 
-export function PlanScreen({ data, updateData, onLoadStarter }) {
+export function PlanScreen({ data, updateData, onLoadStarter, isActive = true }) {
   const todayIndex = getWeekdayIndex();
   const [section, setSection] = useState("schedule"); // "schedule" | "exercises"
   const [editingDay, setEditingDay] = useState(null); // null = weekly overview, 0..6 = day editor
@@ -36,7 +39,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
   // Library & Category state
   const [librarySearch, setLibrarySearch] = useState("");
   const [newLibExerciseName, setNewLibExerciseName] = useState("");
-  const [newLibCategoryIds, setNewLibCategoryIds] = useState([]);
+  const [newLibCategoryId, setNewLibCategoryId] = useState("");
   const [expandedCategoryId, setExpandedCategoryId] = useState(null);
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -62,13 +65,13 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
   const { showToast } = useToast();
 
   // Back button hierarchy inside Plan: rename -> day editor -> exercises tab
-  useBackHandler(section === "exercises", () => {
+  useBackHandler(isActive && section === "exercises", () => {
     setSection("schedule");
     setEditingLibId(null);
     setConfirmDeleteLibId(null);
     return true;
   });
-  useBackHandler(editingDay !== null, () => {
+  useBackHandler(isActive && editingDay !== null, () => {
     setEditingDay(null);
     setEditingExerciseId(null);
     setCreatingWorkout(false);
@@ -77,15 +80,15 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
     return true;
   });
-  useBackHandler(Boolean(editingExerciseId), () => {
+  useBackHandler(isActive && Boolean(editingExerciseId), () => {
     setEditingExerciseId(null);
     return true;
   });
-  useBackHandler(Boolean(editingLibId), () => {
+  useBackHandler(isActive && Boolean(editingLibId), () => {
     setEditingLibId(null);
     return true;
   });
-  useBackHandler(creatingCategory, () => {
+  useBackHandler(isActive && creatingCategory, () => {
     setCreatingCategory(false);
     return true;
   });
@@ -239,7 +242,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     if (expandedCategoryId === categoryId) {
       setExpandedCategoryId(null);
     }
-    setNewLibCategoryIds((prev) => prev.filter((id) => id !== categoryId));
+    setNewLibCategoryId((prev) => (prev === categoryId ? "" : prev));
     setEditingLibCategoryIds((prev) => prev.filter((id) => id !== categoryId));
     setConfirmDeleteCategoryId(null);
     showNotice(
@@ -255,6 +258,11 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
       return;
     }
 
+    if (!newLibCategoryId || !categoryMap.has(newLibCategoryId)) {
+      showNotice("Please select a category first.", "error");
+      return;
+    }
+
     const exists = allExercises.find(
       (ex) => ex.name.trim().toLowerCase() === name.toLowerCase()
     );
@@ -263,12 +271,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
       return;
     }
 
-    const assignedCategories =
-      newLibCategoryIds.length > 0
-        ? newLibCategoryIds
-        : inferCategoriesForExercise(name).filter((cid) =>
-            categoryMap.has(cid)
-          );
+    const assignedCategories = [newLibCategoryId];
 
     const reusedId = findMatchingHistoryId(data.lastPerformance, name);
     const id = reusedId || createId("ex");
@@ -285,13 +288,12 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
       },
     }));
     setNewLibExerciseName("");
-    if (assignedCategories.length > 0) {
-      setExpandedCategoryId(assignedCategories[0]);
-    }
+    setNewLibCategoryId("");
+    setExpandedCategoryId(assignedCategories[0]);
     showNotice(
       reusedId
         ? `Restored "${name}" with its previous workout records.`
-        : `Added "${name}" to your exercises.`
+        : `Added "${name}" to ${categoryMap.get(newLibCategoryId)}.`
     );
   }
 
@@ -419,9 +421,9 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
         <div className="plan-card">
           <p className="eyebrow">ADD NEW EXERCISE</p>
           <p className="muted card-helper">
-            Add the exercise name and optionally tag one or more body parts. Sets are chosen inside your workout plan.
+            Enter the exercise name and pick a category. Sets are chosen inside your workout plan.
           </p>
-          <form className="inline-create-form no-top-margin" onSubmit={handleAddToLibrary}>
+          <form className="add-ex-form" onSubmit={handleAddToLibrary}>
             <input
               className="plan-input"
               value={newLibExerciseName}
@@ -430,30 +432,41 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
               placeholder="e.g. Cable Fly"
               aria-label="New exercise name"
             />
-            <button type="submit" className="primary-button">
-              <Icon name="plus" size={17} /> Add
-            </button>
-          </form>
-
-          <div className="cat-assign-row" aria-label="Assign categories">
-            {categories.map((cat) => {
-              const active = newLibCategoryIds.includes(cat.id);
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={`cat-assign-chip ${active ? "active" : ""}`}
-                  aria-pressed={active}
-                  onClick={() =>
-                    setNewLibCategoryIds((prev) => toggleCategoryId(prev, cat.id))
-                  }
+            <div className="add-ex-row">
+              <FormControl fullWidth size="small" className="mui-cat-control">
+                <Select
+                  displayEmpty
+                  value={newLibCategoryId}
+                  onChange={(e) => setNewLibCategoryId(e.target.value)}
+                  inputProps={{ "aria-label": "Select exercise category" }}
+                  className="mui-cat-select"
+                  MenuProps={{
+                    PaperProps: {
+                      className: "mui-glass-menu",
+                    },
+                  }}
+                  renderValue={(selected) => {
+                    if (!selected) {
+                      return <span className="mui-placeholder">Select a category</span>;
+                    }
+                    return categoryMap.get(selected) ?? "Select a category";
+                  }}
                 >
-                  {active && <Icon name="check" size={12} />}
-                  <span>{cat.name}</span>
-                </button>
-              );
-            })}
-          </div>
+                  <MenuItem value="" disabled>
+                    Select a category
+                  </MenuItem>
+                  {categories.map((cat) => (
+                    <MenuItem key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <button type="submit" className="primary-button add-ex-submit">
+                <Icon name="plus" size={17} /> Add
+              </button>
+            </div>
+          </form>
         </div>
 
         <div className="plan-card">
@@ -596,7 +609,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
                             type="button"
                             className="secondary-button cat-empty-btn"
                             onClick={() => {
-                              setNewLibCategoryIds([cat.id]);
+                              setNewLibCategoryId(cat.id);
                               window.scrollTo({ top: 0, behavior: "smooth" });
                             }}
                           >
@@ -1024,20 +1037,6 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
     showNotice(`Created "${trimmed}". Pick exercises from the list below.`);
   }
 
-  function renameWorkout(name) {
-    if (!selectedWorkoutId) return;
-    updateData((current) => ({
-      ...current,
-      workouts: {
-        ...current.workouts,
-        [selectedWorkoutId]: {
-          ...current.workouts[selectedWorkoutId],
-          name,
-        },
-      },
-    }));
-  }
-
   function handleDeleteWorkout() {
     if (!selectedWorkoutId) return;
     const removedName = selectedWorkout?.name || "Workout";
@@ -1317,18 +1316,91 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
 
       {selectedWorkout && (
         <>
+          {/* Searchable Exercise Picker (Exercise Search -> Workout Name -> Exercise List) */}
           <div className="plan-card">
-            <label className="field-label no-top-margin" htmlFor="workout-name-edit">
-              Workout name
-            </label>
-            <input
-              id="workout-name-edit"
-              className="plan-input"
-              value={selectedWorkout.name}
-              maxLength={60}
-              onChange={(e) => renameWorkout(e.target.value)}
-              placeholder="e.g. Push Day"
-            />
+            <div className="picker-header-block">
+              <p className="eyebrow">ADD FROM EXERCISES</p>
+              <p className="muted card-helper no-bottom">
+                Choose default sets, then tap any exercise to add it.
+              </p>
+            </div>
+
+            <div className="picker-sets-bar">
+              <span className="picker-sets-label">Default sets</span>
+              <div className="set-stepper">
+                <button
+                  type="button"
+                  onClick={() => setPickerSets((s) => Math.max(1, s - 1))}
+                  disabled={pickerSets <= 1}
+                  aria-label="Decrease default sets"
+                >
+                  −
+                </button>
+                <strong>{pickerSets}</strong>
+                <button
+                  type="button"
+                  onClick={() => setPickerSets((s) => Math.min(20, s + 1))}
+                  disabled={pickerSets >= 20}
+                  aria-label="Increase default sets"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="search-box search-trigger-btn lg-inline-trigger"
+              onClick={() => setSearchModalMode("picker")}
+              aria-haspopup="dialog"
+            >
+              <Icon name="search" size={17} />
+              <span className={workoutSearch ? "trigger-text" : "trigger-placeholder"}>
+                {workoutSearch || "Search or add exercise..."}
+              </span>
+            </button>
+
+            {trimmedSearch.length > 0 && (
+              <div className="picker-exercise-list">
+                {pickerExercises.map((exercise) => {
+                  const alreadyAdded = usedExerciseIds.includes(exercise.id);
+                  return (
+                    <button
+                      key={exercise.id}
+                      type="button"
+                      disabled={alreadyAdded}
+                      className={`picker-ex-row ${alreadyAdded ? "is-added" : ""}`}
+                      onClick={() => addExerciseToWorkout(exercise.id)}
+                    >
+                      <span>{exercise.name}</span>
+                      {alreadyAdded ? (
+                        <span className="added-tag">
+                          <Icon name="check" size={13} /> Added
+                        </span>
+                      ) : (
+                        <span className="add-tag">
+                          <Icon name="plus" size={14} /> Add ({pickerSets})
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {!exactMatchExists && (
+                  <button
+                    type="button"
+                    className="picker-ex-row create-row"
+                    onClick={() => createAndAddExercise()}
+                  >
+                    <span>
+                      Create &ldquo;{workoutSearch.trim()}&rdquo; &amp; add ({pickerSets}{" "}
+                      {pickerSets === 1 ? "set" : "sets"})
+                    </span>
+                    <Icon name="plus" size={16} />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="plan-card">
@@ -1341,7 +1413,7 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
 
             {selectedWorkout.exerciseIds.length === 0 ? (
               <p className="muted editor-empty">
-                No exercises yet. Search and add from the list below.
+                No exercises yet. Search and add from the box above.
               </p>
             ) : (
               <div className="plan-exercise-list">
@@ -1451,93 +1523,6 @@ export function PlanScreen({ data, updateData, onLoadStarter }) {
                     </div>
                   );
                 })}
-              </div>
-            )}
-          </div>
-
-          {/* Searchable Exercise Picker */}
-          <div className="plan-card">
-            <div className="picker-header-block">
-              <p className="eyebrow">ADD FROM EXERCISES</p>
-              <p className="muted card-helper no-bottom">
-                Choose default sets, then tap any exercise to add it.
-              </p>
-            </div>
-
-            <div className="picker-sets-bar">
-              <span className="picker-sets-label">Default sets</span>
-              <div className="set-stepper">
-                <button
-                  type="button"
-                  onClick={() => setPickerSets((s) => Math.max(1, s - 1))}
-                  disabled={pickerSets <= 1}
-                  aria-label="Decrease default sets"
-                >
-                  −
-                </button>
-                <strong>{pickerSets}</strong>
-                <button
-                  type="button"
-                  onClick={() => setPickerSets((s) => Math.min(20, s + 1))}
-                  disabled={pickerSets >= 20}
-                  aria-label="Increase default sets"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="search-box search-trigger-btn lg-inline-trigger"
-              onClick={() => setSearchModalMode("picker")}
-              aria-haspopup="dialog"
-            >
-              <Icon name="search" size={17} />
-              <span className={workoutSearch ? "trigger-text" : "trigger-placeholder"}>
-                {workoutSearch || "Search or add exercise..."}
-              </span>
-            </button>
-
-            {trimmedSearch.length > 0 && (
-              <div className="picker-exercise-list">
-                {pickerExercises.map((exercise) => {
-                  const alreadyAdded = usedExerciseIds.includes(exercise.id);
-                  return (
-                    <button
-                      key={exercise.id}
-                      type="button"
-                      disabled={alreadyAdded}
-                      className={`picker-ex-row ${alreadyAdded ? "is-added" : ""}`}
-                      onClick={() => addExerciseToWorkout(exercise.id)}
-                    >
-                      <span>{exercise.name}</span>
-                      {alreadyAdded ? (
-                        <span className="added-tag">
-                          <Icon name="check" size={13} /> Added
-                        </span>
-                      ) : (
-                        <span className="add-tag">
-                          <Icon name="plus" size={14} /> Add ({pickerSets})
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-
-                {!exactMatchExists && (
-                  <button
-                    type="button"
-                    className="picker-ex-row create-row"
-                    onClick={() => createAndAddExercise()}
-                  >
-                    <span>
-                      Create &ldquo;{workoutSearch.trim()}&rdquo; &amp; add ({pickerSets}{" "}
-                      {pickerSets === 1 ? "set" : "sets"})
-                    </span>
-                    <Icon name="plus" size={16} />
-                  </button>
-                )}
               </div>
             )}
           </div>

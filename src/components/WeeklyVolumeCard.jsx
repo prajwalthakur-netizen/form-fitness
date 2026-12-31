@@ -146,13 +146,13 @@ export function WeeklyVolumeCard({ sessionLog = [] }) {
               <CartesianGrid
                 strokeDasharray="3 4"
                 vertical={false}
-                stroke="rgba(234, 243, 241, 0.14)"
+                stroke="var(--chart-grid, rgba(167, 173, 183, 0.2))"
               />
               <XAxis
                 dataKey="label"
                 tick={{ fill: "var(--muted)", fontSize: 10 }}
                 tickLine={false}
-                axisLine={{ stroke: "rgba(234, 243, 241, 0.18)" }}
+                axisLine={{ stroke: "var(--chart-grid, rgba(167, 173, 183, 0.24))" }}
                 interval={weeksCount === 26 ? 4 : weeksCount === 12 ? 1 : 0}
               />
               <YAxis
@@ -164,7 +164,7 @@ export function WeeklyVolumeCard({ sessionLog = [] }) {
                 width={46}
               />
               <Tooltip
-                cursor={{ fill: "rgba(234, 243, 241, 0.06)" }}
+                cursor={{ fill: "var(--accent-soft, rgba(250, 204, 21, 0.1))" }}
                 content={<VolumeTooltip />}
               />
               <Bar
@@ -182,14 +182,14 @@ export function WeeklyVolumeCard({ sessionLog = [] }) {
                       entry.isCurrent
                         ? "url(#currentWeekHatch)"
                         : entry.volume > 0
-                        ? "var(--accent, #EAF3F1)"
-                        : "rgba(234, 243, 241, 0.12)"
+                        ? "var(--accent, #FACC15)"
+                        : "var(--chart-empty-bar, rgba(168, 168, 162, 0.16))"
                     }
                     stroke={
                       entry.isCurrent
-                        ? "var(--text)"
+                        ? "var(--accent, #FACC15)"
                         : entry.volume === 0
-                        ? "rgba(234, 243, 241, 0.24)"
+                        ? "var(--chart-grid, rgba(168, 168, 162, 0.3))"
                         : "none"
                     }
                     strokeWidth={entry.isCurrent ? 1.5 : entry.volume === 0 ? 1 : 0}
@@ -200,10 +200,15 @@ export function WeeklyVolumeCard({ sessionLog = [] }) {
               <Line
                 type="monotone"
                 dataKey="avg4w"
-                stroke="#6EE7B7"
+                stroke="var(--trend-line, #F5F5F4)"
                 strokeWidth={2.2}
-                dot={{ r: 2.5, fill: "#6EE7B7", strokeWidth: 0 }}
-                activeDot={{ r: 4, fill: "#F8FCFB", stroke: "#6EE7B7", strokeWidth: 2 }}
+                dot={{ r: 2.5, fill: "var(--trend-line, #F5F5F4)", strokeWidth: 0 }}
+                activeDot={{
+                  r: 4.5,
+                  fill: "var(--accent, #FACC15)",
+                  stroke: "var(--bg, #111214)",
+                  strokeWidth: 2,
+                }}
                 connectNulls={false}
                 isAnimationActive={!reducedMotion}
                 animationDuration={550}

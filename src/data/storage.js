@@ -3,6 +3,7 @@ import { migrateCategoriesData } from "./categories";
 import { DATA_VERSION, STORAGE_KEY, createDefaultData } from "./defaults";
 import { cleanupExpiredSessions } from "./history";
 import { migrateLogsData } from "./logs";
+import { seedDefaultExercisesData } from "./seedExercises";
 
 function isBrowser() {
   return typeof window !== "undefined";
@@ -89,8 +90,10 @@ export async function requestPersistentStorage() {
 export function initializeData() {
   const data = loadData();
   const migratedCategories = migrateCategoriesData(data);
-  // Backfill permanent logs BEFORE trimming expired 21-day sessions
-  const migratedLogs = migrateLogsData(migratedCategories, DATA_VERSION);
+  // Seed missing default exercises safely without duplicating or overwriting user data
+  const seededData = seedDefaultExercisesData(migratedCategories);
+  // Backfill permanent logs BEFORE trimming expired 35-day sessions
+  const migratedLogs = migrateLogsData(seededData, DATA_VERSION);
   const cleanedData = cleanupExpiredSessions(migratedLogs);
 
   if (cleanedData !== data) {
