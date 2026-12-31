@@ -2,6 +2,8 @@ package com.prajwal.formfitness;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -127,6 +129,7 @@ public class MainActivity extends BridgeActivity {
         // Expose lightweight native bridge for theme and SAF backup file picker
         if (bridge != null && bridge.getWebView() != null) {
             WebView webView = bridge.getWebView();
+            clearWebViewCacheOnAppUpdate(webView);
             webView.addJavascriptInterface(new FormNativeBridge(), "FormNative");
         }
 
@@ -154,6 +157,26 @@ public class MainActivity extends BridgeActivity {
             }
         };
         getOnBackPressedDispatcher().addCallback(this, backCallback);
+    }
+
+    private void clearWebViewCacheOnAppUpdate(WebView webView) {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            long currentVersionCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? info.getLongVersionCode()
+                : info.versionCode;
+
+            SharedPreferences prefs = getSharedPreferences("form_app_meta", MODE_PRIVATE);
+            long lastVersionCode = prefs.getLong("last_version_code", -1L);
+
+            if (currentVersionCode != lastVersionCode) {
+                // Clear HTTP disk cache only; preserves localStorage, IndexedDB, and workout data
+                webView.clearCache(true);
+                prefs.edit().putLong("last_version_code", currentVersionCode).apply();
+            }
+        } catch (Exception ignored) {
+            // Safe no-op if package metadata cannot be queried
+        }
     }
 
     private void writeBackupToUri(Uri uri, String jsonContent) {

@@ -28,6 +28,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Registration is handled explicitly in src/main.jsx so native
+      // Capacitor APK builds never register a stale PWA service worker.
+      injectRegister: null,
       includeAssets: ['pwa-icon.svg'],
       manifest: {
         name: 'FORM — Fitness Journal',
